@@ -1,0 +1,465 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DO NOT LOOK AWAY</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&display=swap');
+
+:root {
+    --red: #a00000;
+    --dim: #520000;
+    --background: #080807;
+    --text: #aaa69b;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    cursor: crosshair;
+}
+
+body {
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    animation: breathe 8s infinite alternate;
+}
+
+@keyframes breathe {
+    0% { background-color: #080807; }
+    100% { background-color: #100605; }
+}
+
+/* CRT SCANLINES */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    background: repeating-linear-gradient(
+        transparent 0px,
+        rgba(0,0,0,.15) 1px,
+        transparent 3px
+    );
+    opacity: .65;
+}
+
+/* GRAIN */
+body::after {
+    content: "";
+    position: fixed;
+    inset: -50%;
+    width: 200%;
+    height: 200%;
+    pointer-events: none;
+    z-index: 101;
+    opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    animation: noise .2s steps(2) infinite;
+}
+
+@keyframes noise {
+    0% { transform: translate(0,0); }
+    25% { transform: translate(-2%,2%); }
+    50% { transform: translate(2%,-1%); }
+    75% { transform: translate(-1%,-2%); }
+    100% { transform: translate(2%,1%); }
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    padding: 30px;
+    position: relative;
+    z-index: 2;
+}
+
+/* HEADER */
+header {
+    border-bottom: 1px solid #391010;
+    padding: 15px 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #765d57;
+    letter-spacing: 3px;
+}
+
+.status {
+    color: #8c1111;
+    animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: .1; }
+}
+
+.hero {
+    margin-top: 130px;
+    margin-bottom: 100px;
+    text-align: center;
+}
+
+.warning {
+    color: var(--red);
+    letter-spacing: 8px;
+    font-size: 12px;
+    margin-bottom: 35px;
+    animation: flicker 4s infinite;
+}
+
+h1 {
+    font-family: 'Special Elite', cursive;
+    font-size: clamp(40px, 9vw, 90px);
+    color: #b8afa3;
+    font-weight: normal;
+    letter-spacing: -3px;
+    text-shadow: 3px 0 #600000, -2px 0 #250000;
+    animation: titleGlitch 7s infinite;
+}
+
+@keyframes titleGlitch {
+    0%, 94%, 100% { transform: none; }
+    95% { transform: translateX(4px) skewX(4deg); }
+    96% { transform: translateX(-4px); }
+    97% { transform: none; }
+}
+
+@keyframes flicker {
+    0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+    20%, 24%, 55% { opacity: .15; }
+}
+
+.subtitle {
+    color: #635b53;
+    margin-top: 25px;
+    font-size: 12px;
+    letter-spacing: 4px;
+}
+
+/* MESSAGE */
+.message {
+    max-width: 570px;
+    margin: auto;
+    border-left: 2px solid #570d0d;
+    padding: 20px 30px;
+    line-height: 2;
+    color: #898076;
+    font-size: 14px;
+    background: linear-gradient(90deg, #1b0808, transparent);
+}
+
+.message strong {
+    color: #a21b1b;
+    font-weight: normal;
+}
+
+/* FILES */
+.section-title {
+    color: #762222;
+    font-size: 11px;
+    letter-spacing: 5px;
+    margin: 90px 0 20px;
+}
+
+.files {
+    border-top: 1px solid #291212;
+}
+
+.file {
+    padding: 22px 15px;
+    border-bottom: 1px solid #291212;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: .3s;
+    color: #827b70;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.file:hover {
+    background: #260707;
+    color: #e3d4c4;
+    padding-left: 28px;
+    text-shadow: 0 0 10px red;
+}
+
+.file span:last-child {
+    color: #641414;
+    font-size: 10px;
+}
+
+/* EYE */
+.eye-container {
+    display: flex;
+    justify-content: center;
+    margin: 100px 0;
+}
+
+.eye {
+    width: 100px;
+    height: 45px;
+    border: 1px solid #671313;
+    border-radius: 100% 0;
+    transform: rotate(45deg);
+    position: relative;
+    animation: eyeBlink 6s infinite;
+    box-shadow: 0 0 25px #310000;
+}
+
+.pupil {
+    position: absolute;
+    background: #a00000;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    top: 12px;
+    left: 39px;
+    box-shadow: 0 0 20px red;
+    animation: pupilMove 5s infinite alternate;
+}
+
+@keyframes eyeBlink {
+    0%, 90%, 100% { transform: rotate(45deg) scaleY(1); }
+    93% { transform: rotate(45deg) scaleY(.05); }
+}
+
+@keyframes pupilMove {
+    0% { transform: translateX(-15px); }
+    100% { transform: translateX(15px); }
+}
+
+/* RANDOM TEXT */
+#whisper {
+    text-align: center;
+    min-height: 30px;
+    font-family: 'Special Elite', cursive;
+    color: #791616;
+    font-size: 16px;
+    letter-spacing: 3px;
+    margin: 60px 0;
+    transition: opacity .5s;
+}
+
+/* FOOTER */
+footer {
+    margin-top: 130px;
+    border-top: 1px solid #321010;
+    padding: 30px 0;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #493b35;
+    line-height: 3;
+}
+
+footer span {
+    color: #871414;
+}
+
+/* RANDOM DISTORTION */
+.distort {
+    animation: distortion .15s;
+}
+
+@keyframes distortion {
+    0% { filter: none; }
+    30% { filter: invert(1); }
+    60% { filter: hue-rotate(100deg); transform: translateX(3px); }
+    100% { filter: none; }
+}
+
+#counter {
+    color: #8c1717;
+}
+
+@media(max-width:600px) {
+    .container { padding: 20px; }
+    .hero { margin-top: 100px; }
+    .file { font-size: 11px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <span>ARCHIVE_09 // UNKNOWN</span>
+    <span class="status">● SIGNAL ACTIVE</span>
+</header>
+
+<section class="hero">
+    <div class="warning">⚠ UNAUTHORIZED ACCESS DETECTED ⚠</div>
+    <h1>YOU ARE NOT ALONE.</h1>
+    <div class="subtitle">WE HAVE BEEN WAITING FOR YOU.</div>
+</section>
+
+<div class="message">
+    <p>
+        Hello, visitor.
+        <br><br>
+        We apologize for the condition of this website.
+        It has been abandoned for <strong>17 years</strong>.
+        <br><br>
+        Nobody is supposed to be here anymore.
+        <br><br>
+        If you can read this, please do not close this window.
+        <br><br>
+        <strong>It knows when you leave.</strong>
+    </p>
+</div>
+
+<div class="eye-container">
+    <div class="eye">
+        <div class="pupil"></div>
+    </div>
+</div>
+
+<div id="whisper">DO YOU REMEMBER THIS PLACE?</div>
+
+<div class="section-title">RECOVERED DOCUMENTS / DO NOT OPEN</div>
+
+<div class="files">
+    <a href="#" class="file" onclick="openFile(event,'They told you not to come here.')">
+        <span>01_ the_last_record.txt</span>
+        <span>[CORRUPTED]</span>
+    </a>
+
+    <a href="#" class="file" onclick="openFile(event,'There were originally six people in the room.')">
+        <span>02_ personnel_list.dat</span>
+        <span>[UNKNOWN]</span>
+    </a>
+
+    <a href="#" class="file" onclick="openFile(event,'Stop looking at the eye.')">
+        <span>03_ surveillance_footage.mp4</span>
+        <span>[MISSING]</span>
+    </a>
+
+    <a href="#" class="file" onclick="openFile(event,'You have already opened this file.')">
+        <span>04_ PLEASE_READ_ME.txt</span>
+        <span>[UNREAD]</span>
+    </a>
+
+    <a href="#" class="file" onclick="openFile(event,'It is standing behind the screen.')">
+        <span>05_ final_message.log</span>
+        <span>[DO NOT OPEN]</span>
+    </a>
+</div>
+
+<div class="section-title">SYSTEM INFORMATION</div>
+
+<div class="message">
+    CONNECTION: <strong>ESTABLISHED</strong><br>
+    LOCATION: <strong>UNKNOWN</strong><br>
+    VISITORS: <strong id="counter">001</strong><br>
+    LAST ACCESS: <strong>YOU</strong><br>
+    OBSERVER: <strong>PRESENT</strong>
+</div>
+
+<footer>
+    THIS WEBSITE DOES NOT EXIST.
+    <br>
+    THERE IS NOTHING HERE.
+    <br><br>
+    <span>PLEASE STOP LOOKING.</span>
+    <br>
+    ARCHIVE_09 // END OF TRANSMISSION
+</footer>
+
+</div>
+
+<script>
+const whispers = [
+    "DO YOU REMEMBER THIS PLACE?",
+    "DON'T TURN AROUND.",
+    "WE CAN SEE YOUR SCREEN.",
+    "YOU WEREN'T SUPPOSED TO FIND THIS.",
+    "IT KNOWS YOUR NAME.",
+    "THERE IS SOMEONE IN THE ROOM.",
+    "WHY ARE YOU STILL HERE?",
+    "WE COUNTED YOU TWICE.",
+    "THE DOOR WAS NEVER LOCKED.",
+    "IT'S GETTING CLOSER.",
+    "PLEASE DON'T REFRESH.",
+    "WE MISS YOU.",
+    "YOU ARE NOT THE FIRST.",
+    "IT IS LOOKING BACK."
+];
+
+const whisper = document.getElementById("whisper");
+
+function changeWhisper() {
+    whisper.style.opacity = 0;
+
+    setTimeout(() => {
+        whisper.textContent =
+            whispers[Math.floor(Math.random() * whispers.length)];
+        whisper.style.opacity = 1;
+    }, 500);
+}
+
+setInterval(changeWhisper, 6500);
+
+// Occasional screen distortion
+setInterval(() => {
+    if (Math.random() > 0.5) {
+        document.body.classList.add("distort");
+        setTimeout(() => {
+            document.body.classList.remove("distort");
+        }, 150);
+    }
+}, 7000);
+
+// Fake document recovery
+function openFile(event, message) {
+    event.preventDefault();
+    alert("RECOVERED MESSAGE:\n\n" + message);
+}
+
+// Visitor counter (visual effect only)
+let visitors = 1;
+
+setInterval(() => {
+    if (Math.random() > 0.7) {
+        visitors++;
+        document.getElementById("counter").textContent =
+            String(visitors).padStart(3, "0");
+    }
+}, 11000);
+
+// Strange browser title
+const titles = [
+    "DO NOT LOOK AWAY",
+    "WE ARE STILL HERE",
+    "ARCHIVE_09",
+    "PLEASE CLOSE THIS",
+    "YOU FOUND US"
+];
+
+setInterval(() => {
+    document.title =
+        titles[Math.floor(Math.random() * titles.length)];
+}, 9000);
+
+// First interaction triggers a message
+document.addEventListener("click", () => {
+    if (Math.random() > 0.65) {
+        whisper.textContent = "WE SAW THAT.";
+        whisper.style.opacity = 1;
+    }
+});
+</script>
+
+</body>
+</html>
