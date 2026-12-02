@@ -1,9 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080706">
 <title>DO NOT LOOK AWAY</title>
 
 <style>
@@ -14,82 +14,81 @@
     --dim: #520000;
     --background: #080807;
     --text: #aaa69b;
+    --mono: 'Share Tech Mono', monospace;
+    --typewriter: 'Special Elite', cursive;
 }
 
 * {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
     cursor: crosshair;
 }
 
 body {
-    background: var(--background);
-    color: var(--text);
-    font-family: 'Share Tech Mono', monospace;
     min-height: 100vh;
     overflow-x: hidden;
-    animation: breathe 8s infinite alternate;
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--mono);
+    animation: breathe 9s infinite alternate;
 }
 
-@keyframes breathe {
-    0% { background-color: #080807; }
-    100% { background-color: #100605; }
-}
-
-/* CRT SCANLINES */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 100;
-    background: repeating-linear-gradient(
-        transparent 0px,
-        rgba(0,0,0,.15) 1px,
-        transparent 3px
-    );
-    opacity: .65;
-}
-
-/* GRAIN */
+body::before,
 body::after {
     content: "";
     position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+}
+
+body::before {
+    background: repeating-linear-gradient(
+        transparent 0,
+        rgba(0, 0, 0, .18) 1px,
+        transparent 3px
+    );
+    opacity: .58;
+}
+
+body::after {
     inset: -50%;
     width: 200%;
     height: 200%;
-    pointer-events: none;
-    z-index: 101;
-    opacity: .09;
+    opacity: .08;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
     animation: noise .2s steps(2) infinite;
 }
 
+@keyframes breathe {
+    to { background-color: #100605; }
+}
+
 @keyframes noise {
-    0% { transform: translate(0,0); }
-    25% { transform: translate(-2%,2%); }
-    50% { transform: translate(2%,-1%); }
-    75% { transform: translate(-1%,-2%); }
-    100% { transform: translate(2%,1%); }
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-2%, 2%); }
+    50% { transform: translate(2%, -1%); }
+    75% { transform: translate(-1%, -2%); }
+    100% { transform: translate(2%, 1%); }
 }
 
 .container {
+    position: relative;
+    z-index: 2;
     max-width: 950px;
     margin: auto;
     padding: 30px;
-    position: relative;
-    z-index: 2;
 }
 
-/* HEADER */
 header {
-    border-bottom: 1px solid #391010;
-    padding: 15px 0;
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
+    gap: 20px;
+    padding: 15px 0;
+    border-bottom: 1px solid #391010;
     color: #765d57;
+    font-size: 11px;
     letter-spacing: 3px;
 }
 
@@ -99,38 +98,37 @@ header {
 }
 
 @keyframes blink {
-    50% { opacity: .1; }
+    50% { opacity: .12; }
 }
 
 .hero {
-    margin-top: 130px;
-    margin-bottom: 100px;
+    margin: 130px 0 100px;
     text-align: center;
 }
 
 .warning {
-    color: var(--red);
-    letter-spacing: 8px;
-    font-size: 12px;
     margin-bottom: 35px;
+    color: var(--red);
+    font-size: 12px;
+    letter-spacing: 8px;
     animation: flicker 4s infinite;
 }
 
 h1 {
-    font-family: 'Special Elite', cursive;
-    font-size: clamp(40px, 9vw, 90px);
     color: #b8afa3;
+    font-family: var(--typewriter);
+    font-size: clamp(40px, 9vw, 90px);
     font-weight: normal;
     letter-spacing: -3px;
     text-shadow: 3px 0 #600000, -2px 0 #250000;
-    animation: titleGlitch 7s infinite;
+    animation: titleGlitch 8s infinite;
 }
 
 @keyframes titleGlitch {
-    0%, 94%, 100% { transform: none; }
-    95% { transform: translateX(4px) skewX(4deg); }
-    96% { transform: translateX(-4px); }
-    97% { transform: none; }
+    0%, 91%, 100% { transform: none; }
+    92% { transform: translateX(4px) skewX(4deg); }
+    93% { transform: translateX(-4px); }
+    94% { transform: none; }
 }
 
 @keyframes flicker {
@@ -139,22 +137,21 @@ h1 {
 }
 
 .subtitle {
-    color: #635b53;
     margin-top: 25px;
+    color: #635b53;
     font-size: 12px;
     letter-spacing: 4px;
 }
 
-/* MESSAGE */
 .message {
     max-width: 570px;
     margin: auto;
-    border-left: 2px solid #570d0d;
     padding: 20px 30px;
-    line-height: 2;
+    border-left: 2px solid #570d0d;
+    background: linear-gradient(90deg, #1b0808, transparent);
     color: #898076;
     font-size: 14px;
-    background: linear-gradient(90deg, #1b0808, transparent);
+    line-height: 2;
 }
 
 .message strong {
@@ -162,43 +159,6 @@ h1 {
     font-weight: normal;
 }
 
-/* FILES */
-.section-title {
-    color: #762222;
-    font-size: 11px;
-    letter-spacing: 5px;
-    margin: 90px 0 20px;
-}
-
-.files {
-    border-top: 1px solid #291212;
-}
-
-.file {
-    padding: 22px 15px;
-    border-bottom: 1px solid #291212;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: .3s;
-    color: #827b70;
-    font-size: 13px;
-    text-decoration: none;
-}
-
-.file:hover {
-    background: #260707;
-    color: #e3d4c4;
-    padding-left: 28px;
-    text-shadow: 0 0 10px red;
-}
-
-.file span:last-child {
-    color: #641414;
-    font-size: 10px;
-}
-
-/* EYE */
 .eye-container {
     display: flex;
     justify-content: center;
@@ -206,186 +166,281 @@ h1 {
 }
 
 .eye {
+    position: relative;
     width: 100px;
     height: 45px;
     border: 1px solid #671313;
     border-radius: 100% 0;
-    transform: rotate(45deg);
-    position: relative;
-    animation: eyeBlink 6s infinite;
     box-shadow: 0 0 25px #310000;
+    transform: rotate(45deg);
+    animation: eyeBlink 7s infinite;
 }
 
 .pupil {
     position: absolute;
-    background: #a00000;
+    top: 12px;
+    left: 39px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    top: 12px;
-    left: 39px;
+    background: var(--red);
     box-shadow: 0 0 20px red;
-    animation: pupilMove 5s infinite alternate;
+    transition: transform .18s ease-out;
 }
 
 @keyframes eyeBlink {
-    0%, 90%, 100% { transform: rotate(45deg) scaleY(1); }
+    0%, 88%, 100% { transform: rotate(45deg) scaleY(1); }
+    90% { transform: rotate(45deg) scaleY(.04); }
+    92% { transform: rotate(45deg) scaleY(.8); }
     93% { transform: rotate(45deg) scaleY(.05); }
 }
 
-@keyframes pupilMove {
-    0% { transform: translateX(-15px); }
-    100% { transform: translateX(15px); }
-}
-
-/* RANDOM TEXT */
 #whisper {
-    text-align: center;
     min-height: 30px;
-    font-family: 'Special Elite', cursive;
+    margin: 60px 0;
     color: #791616;
+    font-family: var(--typewriter);
     font-size: 16px;
     letter-spacing: 3px;
-    margin: 60px 0;
-    transition: opacity .5s;
+    text-align: center;
+    transition: opacity .6s;
 }
 
-/* FOOTER */
+.section-title {
+    margin: 90px 0 20px;
+    color: #762222;
+    font-size: 11px;
+    letter-spacing: 5px;
+}
+
+.files {
+    border-top: 1px solid #291212;
+}
+
+.file {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    padding: 22px 15px;
+    border: 0;
+    border-bottom: 1px solid #291212;
+    background: transparent;
+    color: #827b70;
+    font: 13px var(--mono);
+    text-align: left;
+    transition: .3s;
+}
+
+.file:hover,
+.file:focus-visible {
+    padding-left: 28px;
+    background: #260707;
+    color: #e3d4c4;
+    text-shadow: 0 0 10px red;
+}
+
+.file span:last-child {
+    color: #641414;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
 footer {
     margin-top: 130px;
-    border-top: 1px solid #321010;
     padding: 30px 0;
-    text-align: center;
+    border-top: 1px solid #321010;
+    color: #493b35;
     font-size: 10px;
     letter-spacing: 3px;
-    color: #493b35;
     line-height: 3;
+    text-align: center;
 }
 
 footer span {
     color: #871414;
 }
 
-/* RANDOM DISTORTION */
-.distort {
-    animation: distortion .15s;
-}
-
-@keyframes distortion {
-    0% { filter: none; }
-    30% { filter: invert(1); }
-    60% { filter: hue-rotate(100deg); transform: translateX(3px); }
-    100% { filter: none; }
-}
-
 #counter {
     color: #8c1717;
 }
 
-@media(max-width:600px) {
+.distort {
+    animation: distortion .18s steps(2);
+}
+
+@keyframes distortion {
+    30% { filter: invert(1); }
+    60% { filter: hue-rotate(100deg); transform: translateX(3px); }
+}
+
+#file-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, .88);
+}
+
+#file-dialog[hidden] {
+    display: none;
+}
+
+.dialog-card {
+    position: relative;
+    width: min(100%, 480px);
+    padding: 30px;
+    border: 1px solid #571212;
+    background: #0c0808;
+    box-shadow: 0 0 50px #260000;
+}
+
+.dialog-label {
+    margin-bottom: 24px;
+    color: #762222;
+    font-size: 11px;
+    letter-spacing: 4px;
+}
+
+#dialog-message {
+    min-height: 3em;
+    color: #c1b6a8;
+    font-family: var(--typewriter);
+    font-size: 20px;
+    line-height: 1.7;
+}
+
+.close-dialog {
+    display: block;
+    margin-top: 28px;
+    padding: 10px 14px;
+    border: 1px solid #571212;
+    background: transparent;
+    color: #a7867c;
+    font: 12px var(--mono);
+}
+
+.close-dialog:hover,
+.close-dialog:focus-visible {
+    background: #260707;
+    color: #eee;
+}
+
+@media (max-width: 600px) {
     .container { padding: 20px; }
     .hero { margin-top: 100px; }
     .file { font-size: 11px; }
+    .warning { letter-spacing: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
+    <header>
+        <span>ARCHIVE_09 // UNKNOWN</span>
+        <span class="status">● SIGNAL ACTIVE</span>
+    </header>
 
-<header>
-    <span>ARCHIVE_09 // UNKNOWN</span>
-    <span class="status">● SIGNAL ACTIVE</span>
-</header>
+    <main>
+        <section class="hero">
+            <div class="warning">⚠ UNAUTHORIZED ACCESS DETECTED ⚠</div>
+            <h1>YOU ARE NOT ALONE.</h1>
+            <div class="subtitle">WE HAVE BEEN WAITING FOR YOU.</div>
+        </section>
 
-<section class="hero">
-    <div class="warning">⚠ UNAUTHORIZED ACCESS DETECTED ⚠</div>
-    <h1>YOU ARE NOT ALONE.</h1>
-    <div class="subtitle">WE HAVE BEEN WAITING FOR YOU.</div>
-</section>
+        <section class="message" aria-label="Recovered message">
+            <p>
+                Hello, visitor.
+                <br><br>
+                We apologize for the condition of this website.
+                It has been abandoned for <strong>17 years</strong>.
+                <br><br>
+                Nobody is supposed to be here anymore.
+                <br><br>
+                If you can read this, please do not close this window.
+                <br><br>
+                <strong>It knows when you leave.</strong>
+            </p>
+        </section>
 
-<div class="message">
-    <p>
-        Hello, visitor.
+        <div class="eye-container" aria-hidden="true">
+            <div class="eye"><div class="pupil"></div></div>
+        </div>
+
+        <div id="whisper" aria-live="polite">DO YOU REMEMBER THIS PLACE?</div>
+
+        <section aria-labelledby="documents-title">
+            <h2 class="section-title" id="documents-title">RECOVERED DOCUMENTS / DO NOT OPEN</h2>
+            <div class="files">
+                <button class="file" data-message="They told you not to come here.">
+                    <span>01_ the_last_record.txt</span><span>[CORRUPTED]</span>
+                </button>
+                <button class="file" data-message="There were originally six people in the room.">
+                    <span>02_ personnel_list.dat</span><span>[UNKNOWN]</span>
+                </button>
+                <button class="file" data-message="Stop looking at the eye.">
+                    <span>03_ surveillance_footage.mp4</span><span>[MISSING]</span>
+                </button>
+                <button class="file" data-message="You have already opened this file.">
+                    <span>04_ PLEASE_READ_ME.txt</span><span>[UNREAD]</span>
+                </button>
+                <button class="file" data-message="It is standing behind the screen.">
+                    <span>05_ final_message.log</span><span>[DO NOT OPEN]</span>
+                </button>
+            </div>
+        </section>
+
+        <h2 class="section-title">SYSTEM INFORMATION</h2>
+        <section class="message" aria-label="System information">
+            CONNECTION: <strong>ESTABLISHED</strong><br>
+            LOCATION: <strong>UNKNOWN</strong><br>
+            SIGNAL PULSES: <strong id="counter">001</strong><br>
+            LAST ACCESS: <strong>YOU</strong><br>
+            OBSERVER: <strong>PRESENT</strong>
+        </section>
+    </main>
+
+    <footer>
+        THIS WEBSITE DOES NOT EXIST.
+        <br>
+        THERE IS NOTHING HERE.
         <br><br>
-        We apologize for the condition of this website.
-        It has been abandoned for <strong>17 years</strong>.
-        <br><br>
-        Nobody is supposed to be here anymore.
-        <br><br>
-        If you can read this, please do not close this window.
-        <br><br>
-        <strong>It knows when you leave.</strong>
-    </p>
+        <span>PLEASE STOP LOOKING.</span>
+        <br>
+        ARCHIVE_09 // END OF TRANSMISSION
+    </footer>
 </div>
 
-<div class="eye-container">
-    <div class="eye">
-        <div class="pupil"></div>
+<div id="file-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+    <div class="dialog-card">
+        <p class="dialog-label" id="dialog-title">RECOVERED MESSAGE</p>
+        <p id="dialog-message"></p>
+        <button class="close-dialog" type="button">CLOSE FILE</button>
     </div>
-</div>
-
-<div id="whisper">DO YOU REMEMBER THIS PLACE?</div>
-
-<div class="section-title">RECOVERED DOCUMENTS / DO NOT OPEN</div>
-
-<div class="files">
-    <a href="#" class="file" onclick="openFile(event,'They told you not to come here.')">
-        <span>01_ the_last_record.txt</span>
-        <span>[CORRUPTED]</span>
-    </a>
-
-    <a href="#" class="file" onclick="openFile(event,'There were originally six people in the room.')">
-        <span>02_ personnel_list.dat</span>
-        <span>[UNKNOWN]</span>
-    </a>
-
-    <a href="#" class="file" onclick="openFile(event,'Stop looking at the eye.')">
-        <span>03_ surveillance_footage.mp4</span>
-        <span>[MISSING]</span>
-    </a>
-
-    <a href="#" class="file" onclick="openFile(event,'You have already opened this file.')">
-        <span>04_ PLEASE_READ_ME.txt</span>
-        <span>[UNREAD]</span>
-    </a>
-
-    <a href="#" class="file" onclick="openFile(event,'It is standing behind the screen.')">
-        <span>05_ final_message.log</span>
-        <span>[DO NOT OPEN]</span>
-    </a>
-</div>
-
-<div class="section-title">SYSTEM INFORMATION</div>
-
-<div class="message">
-    CONNECTION: <strong>ESTABLISHED</strong><br>
-    LOCATION: <strong>UNKNOWN</strong><br>
-    VISITORS: <strong id="counter">001</strong><br>
-    LAST ACCESS: <strong>YOU</strong><br>
-    OBSERVER: <strong>PRESENT</strong>
-</div>
-
-<footer>
-    THIS WEBSITE DOES NOT EXIST.
-    <br>
-    THERE IS NOTHING HERE.
-    <br><br>
-    <span>PLEASE STOP LOOKING.</span>
-    <br>
-    ARCHIVE_09 // END OF TRANSMISSION
-</footer>
-
 </div>
 
 <script>
 const whispers = [
     "DO YOU REMEMBER THIS PLACE?",
     "DON'T TURN AROUND.",
-    "WE CAN SEE YOUR SCREEN.",
+    "THE ROOM IS QUIETER NOW.",
     "YOU WEREN'T SUPPOSED TO FIND THIS.",
-    "IT KNOWS YOUR NAME.",
+    "SOMEONE LEFT THE LIGHT ON.",
     "THERE IS SOMEONE IN THE ROOM.",
     "WHY ARE YOU STILL HERE?",
     "WE COUNTED YOU TWICE.",
@@ -398,47 +453,63 @@ const whispers = [
 ];
 
 const whisper = document.getElementById("whisper");
+const pupil = document.querySelector(".pupil");
+const dialog = document.getElementById("file-dialog");
+const dialogMessage = document.getElementById("dialog-message");
+const closeDialogButton = document.querySelector(".close-dialog");
+const counter = document.getElementById("counter");
+let pulses = 1;
+let whisperTimer;
 
 function changeWhisper() {
-    whisper.style.opacity = 0;
-
-    setTimeout(() => {
-        whisper.textContent =
-            whispers[Math.floor(Math.random() * whispers.length)];
-        whisper.style.opacity = 1;
-    }, 500);
+    whisper.style.opacity = "0";
+    whisperTimer = setTimeout(() => {
+        whisper.textContent = whispers[Math.floor(Math.random() * whispers.length)];
+        whisper.style.opacity = "1";
+    }, 650);
 }
 
-setInterval(changeWhisper, 6500);
+setInterval(changeWhisper, 7000);
 
-// Occasional screen distortion
+// The pupil follows the pointer only within this page.
+document.addEventListener("pointermove", (event) => {
+    const x = (event.clientX / window.innerWidth - .5) * 12;
+    pupil.style.transform = `translateX(${x}px)`;
+});
+
+// Brief, random visual interference.
 setInterval(() => {
-    if (Math.random() > 0.5) {
+    if (Math.random() > .58) {
         document.body.classList.add("distort");
-        setTimeout(() => {
-            document.body.classList.remove("distort");
-        }, 150);
+        setTimeout(() => document.body.classList.remove("distort"), 180);
     }
-}, 7000);
+}, 8500);
 
-// Fake document recovery
-function openFile(event, message) {
-    event.preventDefault();
-    alert("RECOVERED MESSAGE:\n\n" + message);
+document.querySelectorAll(".file").forEach((button) => {
+    button.addEventListener("click", () => {
+        dialogMessage.textContent = button.dataset.message;
+        dialog.hidden = false;
+        closeDialogButton.focus();
+        pulses++;
+        counter.textContent = String(pulses).padStart(3, "0");
+    });
+});
+
+function closeDialog() {
+    dialog.hidden = true;
 }
 
-// Visitor counter (visual effect only)
-let visitors = 1;
+closeDialogButton.addEventListener("click", closeDialog);
 
-setInterval(() => {
-    if (Math.random() > 0.7) {
-        visitors++;
-        document.getElementById("counter").textContent =
-            String(visitors).padStart(3, "0");
-    }
-}, 11000);
+dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeDialog();
+});
 
-// Strange browser title
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !dialog.hidden) closeDialog();
+});
+
+// The title changes like a damaged signal.
 const titles = [
     "DO NOT LOOK AWAY",
     "WE ARE STILL HERE",
@@ -448,18 +519,17 @@ const titles = [
 ];
 
 setInterval(() => {
-    document.title =
-        titles[Math.floor(Math.random() * titles.length)];
-}, 9000);
+    document.title = titles[Math.floor(Math.random() * titles.length)];
+}, 11000);
 
-// First interaction triggers a message
+// A one-time interruption after the visitor interacts.
 document.addEventListener("click", () => {
-    if (Math.random() > 0.65) {
+    if (Math.random() > .82) {
+        clearTimeout(whisperTimer);
         whisper.textContent = "WE SAW THAT.";
-        whisper.style.opacity = 1;
+        whisper.style.opacity = "1";
     }
-});
+}, { once: true });
 </script>
-<h1>Welcome</h1>
 </body>
 </html>
