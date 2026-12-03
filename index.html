@@ -74,7 +74,25 @@ body::after {
     75% { transform: translate(-2%, -3%); }
     100% { transform: translate(2%, 2%); }
 }
+@keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(1px, -1px); }
+    50% { transform: translate(-1px, 1px); }
+    75% { transform: translate(1px, 1px); }
+}
 
+@keyframes staticFlicker {
+    0%, 100% { opacity: .65; }
+    50% { opacity: .45; }
+}
+
+.container {
+    animation: screenShake .12s steps(2, end) infinite;
+}
+
+body::before {
+    animation: staticFlicker .12s steps(2, end) infinite;
+}
 .container {
     position: relative;
     z-index: 2;
