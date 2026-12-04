@@ -1,61 +1,464 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pong</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DO NOT LOOK AWAY</title>
+
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #10131a;
-      color: #f4f4f4;
-      font: 16px system-ui, sans-serif;
+    @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --blood: #a00000;
+      --dark-blood: #390707;
+      --background: #080807;
+      --text: #aaa69b;
     }
-    main { width: min(92vw, 800px); text-align: center; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html { background: var(--background); }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--background);
+      color: var(--text);
+      cursor: crosshair;
+      font-family: 'Share Tech Mono', monospace;
+      animation: breathe 8s infinite alternate;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    body::before {
+      background: repeating-linear-gradient(
+        transparent 0,
+        rgba(0, 0, 0, .18) 1px,
+        transparent 3px
+      );
+      opacity: .65;
+      animation: staticFlicker .12s steps(2) infinite;
+    }
+
+    body::after {
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      opacity: .09;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+      animation: noise .18s steps(2) infinite;
+    }
+
+    @keyframes breathe {
+      from { background-color: #080807; }
+      to { background-color: #100605; }
+    }
+
+    @keyframes noise {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-3%, 2%); }
+      50% { transform: translate(3%, -2%); }
+      75% { transform: translate(-2%, -3%); }
+      100% { transform: translate(2%, 2%); }
+    }
+
+    @keyframes staticFlicker {
+      0%, 100% { opacity: .65; }
+      50% { opacity: .45; }
+    }
+
+    @keyframes blink {
+      50% { opacity: .08; }
+    }
+
+    @keyframes flicker {
+      0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: .15; }
+    }
+
+    @keyframes titleGlitch {
+      0%, 91%, 100% { transform: none; filter: none; }
+      92% { transform: translateX(4px) skewX(4deg); filter: contrast(2); }
+      93% { transform: translateX(-4px) scaleY(.96); }
+      94% { transform: none; }
+    }
+
+    @keyframes eyeBlink {
+      0%, 88%, 100% { transform: rotate(45deg) scaleY(1); }
+      90% { transform: rotate(45deg) scaleY(.05); }
+      92% { transform: rotate(45deg) scaleY(.75); }
+      93% { transform: rotate(45deg) scaleY(.05); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 950px;
+      margin: auto;
+      padding: 30px;
+      animation: screenShake .12s steps(2, end) infinite;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(1px, -1px); }
+      50% { transform: translate(-1px, 1px); }
+      75% { transform: translate(1px, 1px); }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid #391010;
+      color: #765d57;
+      font-size: 11px;
+      letter-spacing: 3px;
+    }
+
+    .status {
+      color: #8c1111;
+      animation: blink 1.5s infinite;
+    }
+
+    .hero {
+      margin: 95px 0 55px;
+      text-align: center;
+    }
+
+    .warning {
+      margin-bottom: 25px;
+      color: var(--blood);
+      font-size: 12px;
+      letter-spacing: 6px;
+      animation: flicker 4s infinite;
+    }
+
+    h1 {
+      color: #b8afa3;
+      font-family: 'Special Elite', cursive;
+      font-size: clamp(40px, 9vw, 82px);
+      font-weight: normal;
+      letter-spacing: -3px;
+      text-shadow: 3px 0 #600000, -2px 0 #250000, 0 0 28px rgba(110, 0, 0, .15);
+      animation: titleGlitch 7s infinite;
+    }
+
+    .subtitle {
+      margin-top: 20px;
+      color: #635b53;
+      font-size: 12px;
+      letter-spacing: 4px;
+    }
+
+    .message {
+      max-width: 700px;
+      margin: auto;
+      padding: 18px 24px;
+      border-left: 2px solid #570d0d;
+      background: linear-gradient(90deg, #1b0808, transparent);
+      color: #898076;
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    .message strong {
+      color: #a21b1b;
+      font-weight: normal;
+    }
+
+    .section-title {
+      margin: 55px 0 18px;
+      color: #762222;
+      font-size: 11px;
+      letter-spacing: 5px;
+    }
+
+    .game-frame {
+      padding: 12px;
+      border: 1px solid #391010;
+      background: rgba(12, 8, 8, .88);
+      box-shadow: 0 0 35px rgba(80, 0, 0, .16);
+    }
+
     canvas {
       display: block;
       width: 100%;
-      background: #080a0f;
-      border: 2px solid #596273;
-      border-radius: 8px;
+      height: auto;
+      border: 1px solid #291212;
+      background: #080807;
+      cursor: pointer;
+      touch-action: manipulation;
     }
-    p { color: #b7c0d0; }
+
+    .game-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 4px 2px;
+      color: #75685f;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .touch-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .touch-controls button,
+    .restart-button {
+      padding: 9px 13px;
+      border: 1px solid #571212;
+      background: #100909;
+      color: #a7867c;
+      font: 12px 'Share Tech Mono', monospace;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-controls button:hover,
+    .touch-controls button:focus-visible,
+    .restart-button:hover,
+    .restart-button:focus-visible {
+      background: #260707;
+      color: #eee;
+      outline: 1px solid #8c1717;
+    }
+
+    .game-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    .eye-container {
+      display: flex;
+      justify-content: center;
+      margin: 75px 0 45px;
+    }
+
+    .eye {
+      position: relative;
+      width: 100px;
+      height: 45px;
+      border: 1px solid #671313;
+      border-radius: 100% 0;
+      transform: rotate(45deg);
+      box-shadow: 0 0 25px #310000;
+      animation: eyeBlink 7s infinite;
+    }
+
+    .pupil {
+      position: absolute;
+      top: 12px;
+      left: 39px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--blood);
+      box-shadow: 0 0 20px red;
+      transition: transform .12s linear;
+    }
+
+    #whisper {
+      min-height: 30px;
+      margin: 35px 0;
+      color: #791616;
+      font-family: 'Special Elite', cursive;
+      font-size: 16px;
+      letter-spacing: 3px;
+      text-align: center;
+      transition: opacity .5s;
+    }
+
+    footer {
+      margin-top: 85px;
+      padding: 30px 0;
+      border-top: 1px solid #321010;
+      color: #493b35;
+      font-size: 10px;
+      letter-spacing: 3px;
+      line-height: 3;
+      text-align: center;
+    }
+
+    footer span { color: #871414; }
+
+    #corner-eye {
+      position: fixed;
+      right: -38px;
+      bottom: 42px;
+      z-index: 50;
+      width: 74px;
+      height: 38px;
+      border: 1px solid #480b0b;
+      border-radius: 100% 0;
+      background: #090808;
+      transform: rotate(45deg);
+      opacity: .38;
+      box-shadow: 0 0 25px #260000;
+      transition: right 2s ease, opacity 2s ease;
+      pointer-events: none;
+    }
+
+    #corner-eye.open {
+      right: 18px;
+      opacity: 1;
+    }
+
+    #corner-eye::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 27px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #860000;
+      box-shadow: 0 0 18px red;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 20px; }
+      .hero { margin-top: 75px; }
+      .warning { letter-spacing: 3px; }
+      .game-controls { align-items: flex-start; flex-direction: column; }
+      .touch-controls { width: 100%; }
+      .touch-controls button { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <main>
-    <h1>Pong</h1>
-    <canvas id="game" width="800" height="500" aria-label="Pong game"></canvas>
-    <p>You: W / S or ↑ / ↓ &nbsp;·&nbsp; Space: start or restart</p>
+  <div id="corner-eye" aria-hidden="true"></div>
+
+  <main class="container">
+    <header>
+      <span>ARCHIVE_09 // UNKNOWN</span>
+      <span class="status">● SIGNAL ACTIVE</span>
+    </header>
+
+    <section class="hero">
+      <div class="warning">⚠ UNAUTHORIZED ACCESS DETECTED ⚠</div>
+      <h1>YOU ARE NOT ALONE.</h1>
+      <div class="subtitle">WE HAVE BEEN WAITING FOR YOU.</div>
+    </section>
+
+    <div class="message">
+      <p>
+        Hello, visitor.<br>
+        The game is still running. The signal is not.<br>
+        Move the paddle. Keep your eyes on the ball.<br>
+        <strong>First to five. Do not look away.</strong>
+      </p>
+    </div>
+
+    <div class="section-title">RECOVERED ACTIVITY / PLAY AT YOUR OWN RISK</div>
+
+    <section class="game-frame" aria-label="Pong game">
+      <canvas id="game" width="800" height="500" aria-label="Pong. Use W and S or the arrow keys to move your paddle."></canvas>
+
+      <div class="game-controls">
+        <span>YOU: W / S OR ↑ / ↓ &nbsp;·&nbsp; SPACE: START / RESTART</span>
+        <div class="touch-controls" aria-label="Touch paddle controls">
+          <button type="button" id="up-button" aria-label="Move paddle up">▲ UP</button>
+          <button type="button" id="down-button" aria-label="Move paddle down">▼ DOWN</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="game-actions">
+      <button class="restart-button" id="start-button" type="button">BEGIN TRANSMISSION</button>
+    </div>
+
+    <div class="eye-container" aria-hidden="true">
+      <div class="eye"><div class="pupil"></div></div>
+    </div>
+
+    <div id="whisper" aria-live="polite">DO YOU REMEMBER THIS PLACE?</div>
+
+    <footer>
+      THIS WEBSITE DOES NOT EXIST.
+      <br>
+      THERE IS NOTHING HERE.
+      <br><br>
+      <span>PLEASE STOP LOOKING.</span>
+      <br>
+      ARCHIVE_09 // END OF TRANSMISSION
+    </footer>
   </main>
 
   <script>
     const canvas = document.querySelector("#game");
     const ctx = canvas.getContext("2d");
+    const startButton = document.querySelector("#start-button");
+    const whisper = document.querySelector("#whisper");
+    const pupil = document.querySelector(".pupil");
+    const cornerEye = document.querySelector("#corner-eye");
 
     const WIDTH = canvas.width;
     const HEIGHT = canvas.height;
     const WIN_SCORE = 5;
-    const paddle = { width: 12, height: 90, speed: 420 };
+    const PADDLE_WIDTH = 12;
+    const PADDLE_HEIGHT = 90;
+    const PLAYER_SPEED = 440;
     const keys = new Set();
 
-    const player = { x: 30, y: HEIGHT / 2 - paddle.height / 2, score: 0 };
-    const cpu = { x: WIDTH - 30 - paddle.width, y: HEIGHT / 2 - paddle.height / 2, score: 0 };
-    const ball = { x: WIDTH / 2, y: HEIGHT / 2, radius: 9, vx: 0, vy: 0 };
+    const player = {
+      x: 28,
+      y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
+      score: 0
+    };
+
+    const cpu = {
+      x: WIDTH - 28 - PADDLE_WIDTH,
+      y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
+      score: 0
+    };
+
+    const ball = {
+      x: WIDTH / 2,
+      y: HEIGHT / 2,
+      radius: 8,
+      vx: 0,
+      vy: 0
+    };
 
     let running = false;
-    let message = "Press Space to start";
+    let message = "PRESS SPACE OR CLICK TO BEGIN";
     let lastTime = 0;
+    let touchDirection = 0;
 
     function resetBall(direction = Math.random() < 0.5 ? -1 : 1) {
       ball.x = WIDTH / 2;
       ball.y = HEIGHT / 2;
-      const angle = (Math.random() * 0.8 - 0.4);
+
+      const angle = Math.random() * 0.8 - 0.4;
       const speed = 340;
+
       ball.vx = direction * speed * Math.cos(angle);
       ball.vy = speed * Math.sin(angle);
     }
@@ -64,39 +467,51 @@
       if (player.score >= WIN_SCORE || cpu.score >= WIN_SCORE) {
         player.score = 0;
         cpu.score = 0;
-        player.y = cpu.y = HEIGHT / 2 - paddle.height / 2;
+        player.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
+        cpu.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
       }
+
       resetBall();
       message = "";
       running = true;
+      startButton.textContent = "TRANSMISSION ACTIVE";
     }
 
-    function endPoint(scorer) {
+    function awardPoint(scorer) {
       scorer.score++;
       running = false;
 
       if (scorer.score >= WIN_SCORE) {
-        message = scorer === player ? "You win! Press Space to play again" : "CPU wins! Press Space to try again";
+        message = scorer === player
+          ? "YOU WON. IT LET YOU WIN."
+          : "THE SIGNAL WON. PRESS SPACE TO TRY AGAIN.";
+        startButton.textContent = "RESTART TRANSMISSION";
       } else {
-        message = "Press Space to serve";
+        message = "POINT RECORDED // PRESS SPACE TO SERVE";
+        startButton.textContent = "SERVE AGAIN";
       }
     }
 
-    function clampPaddle(p) {
-      p.y = Math.max(0, Math.min(HEIGHT - paddle.height, p.y));
+    function clampPaddle(paddle) {
+      paddle.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, paddle.y));
     }
 
     function update(dt) {
       if (!running) return;
 
-      if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) player.y -= paddle.speed * dt;
-      if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) player.y += paddle.speed * dt;
+      if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) {
+        player.y -= PLAYER_SPEED * dt;
+      }
+      if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) {
+        player.y += PLAYER_SPEED * dt;
+      }
+      player.y += touchDirection * PLAYER_SPEED * dt;
       clampPaddle(player);
 
-      // Simple CPU opponent that follows the ball with a little delay.
-      const cpuTarget = ball.y - paddle.height / 2;
-      const cpuSpeed = 300;
+      // The opponent tracks the ball, but moves more slowly than the player.
+      const cpuTarget = ball.y - PADDLE_HEIGHT / 2;
       const difference = cpuTarget - cpu.y;
+      const cpuSpeed = 300;
       cpu.y += Math.sign(difference) * Math.min(Math.abs(difference), cpuSpeed * dt);
       clampPaddle(cpu);
 
@@ -108,33 +523,50 @@
         ball.y = Math.max(ball.radius, Math.min(HEIGHT - ball.radius, ball.y));
       }
 
-      // Paddle collisions; adjust the outgoing angle based on hit location.
-      for (const p of [player, cpu]) {
-        const overlapsX = ball.x + ball.radius >= p.x && ball.x - ball.radius <= p.x + paddle.width;
-        const overlapsY = ball.y + ball.radius >= p.y && ball.y - ball.radius <= p.y + paddle.height;
+      for (const paddle of [player, cpu]) {
+        const overlapsX =
+          ball.x + ball.radius >= paddle.x &&
+          ball.x - ball.radius <= paddle.x + PADDLE_WIDTH;
+        const overlapsY =
+          ball.y + ball.radius >= paddle.y &&
+          ball.y - ball.radius <= paddle.y + PADDLE_HEIGHT;
+        const movingTowardPaddle =
+          (paddle === player && ball.vx < 0) ||
+          (paddle === cpu && ball.vx > 0);
 
-        if (overlapsX && overlapsY && ((p === player && ball.vx < 0) || (p === cpu && ball.vx > 0))) {
-          const hit = (ball.y - (p.y + paddle.height / 2)) / (paddle.height / 2);
+        if (overlapsX && overlapsY && movingTowardPaddle) {
+          const hitPosition =
+            (ball.y - (paddle.y + PADDLE_HEIGHT / 2)) / (PADDLE_HEIGHT / 2);
           const speed = Math.min(Math.hypot(ball.vx, ball.vy) * 1.06, 700);
-          const angle = hit * (Math.PI / 3);
-          const direction = p === player ? 1 : -1;
+          const angle = hitPosition * (Math.PI / 3);
+          const direction = paddle === player ? 1 : -1;
+
           ball.vx = direction * speed * Math.cos(angle);
           ball.vy = speed * Math.sin(angle);
-          ball.x = p === player ? p.x + paddle.width + ball.radius : p.x - ball.radius;
+          ball.x = paddle === player
+            ? paddle.x + PADDLE_WIDTH + ball.radius
+            : paddle.x - ball.radius;
         }
       }
 
-      if (ball.x + ball.radius < 0) endPoint(cpu);
-      if (ball.x - ball.radius > WIDTH) endPoint(player);
+      if (ball.x + ball.radius < 0) awardPoint(cpu);
+      if (ball.x - ball.radius > WIDTH) awardPoint(player);
     }
 
     function draw() {
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-      // Dashed center line.
-      ctx.strokeStyle = "#303746";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([10, 12]);
+      // Subtle red-tinted court.
+      const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+      gradient.addColorStop(0, "#0b0808");
+      gradient.addColorStop(1, "#100606");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // Center line.
+      ctx.strokeStyle = "#391010";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([9, 12]);
       ctx.beginPath();
       ctx.moveTo(WIDTH / 2, 0);
       ctx.lineTo(WIDTH / 2, HEIGHT);
@@ -142,23 +574,33 @@
       ctx.setLineDash([]);
 
       // Score.
-      ctx.fillStyle = "#f4f4f4";
-      ctx.font = "bold 48px system-ui, sans-serif";
+      ctx.fillStyle = "#8c1717";
+      ctx.font = "bold 48px 'Share Tech Mono', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(player.score, WIDTH / 2 - 70, 65);
-      ctx.fillText(cpu.score, WIDTH / 2 + 70, 65);
+      ctx.fillText(String(player.score).padStart(2, "0"), WIDTH / 2 - 60, 62);
+      ctx.fillText(String(cpu.score).padStart(2, "0"), WIDTH / 2 + 60, 62);
 
-      // Paddles and ball.
-      ctx.fillRect(player.x, player.y, paddle.width, paddle.height);
-      ctx.fillRect(cpu.x, cpu.y, paddle.width, paddle.height);
+      // Paddles.
+      ctx.shadowColor = "#8c0000";
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = "#b8afa3";
+      ctx.fillRect(player.x, player.y, PADDLE_WIDTH, PADDLE_HEIGHT);
+
+      ctx.fillStyle = "#771414";
+      ctx.fillRect(cpu.x, cpu.y, PADDLE_WIDTH, PADDLE_HEIGHT);
+
+      // Ball.
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#d1c5b7";
       ctx.fill();
+      ctx.shadowBlur = 0;
 
       if (message) {
-        ctx.fillStyle = "#f4f4f4";
-        ctx.font = "20px system-ui, sans-serif";
-        ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 100);
+        ctx.fillStyle = "#a21b1b";
+        ctx.font = "18px 'Share Tech Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 105);
       }
     }
 
@@ -170,14 +612,76 @@
       requestAnimationFrame(frame);
     }
 
+    function bindHoldButton(buttonId, direction) {
+      const button = document.querySelector(buttonId);
+
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        touchDirection = direction;
+        button.setPointerCapture(event.pointerId);
+      });
+
+      for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        button.addEventListener(eventName, () => {
+          if (touchDirection === direction) touchDirection = 0;
+        });
+      }
+    }
+
+    bindHoldButton("#up-button", -1);
+    bindHoldButton("#down-button", 1);
+
     window.addEventListener("keydown", (event) => {
-      if (["ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
+      if (["ArrowUp", "ArrowDown", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+
       keys.add(event.key);
-      if (event.code === "Space" && !running) startGame();
+
+      if (event.code === "Space" && !running) {
+        startGame();
+      }
     });
 
     window.addEventListener("keyup", (event) => keys.delete(event.key));
-    window.addEventListener("blur", () => keys.clear());
+    window.addEventListener("blur", () => {
+      keys.clear();
+      touchDirection = 0;
+    });
+
+    startButton.addEventListener("click", () => {
+      if (!running) startGame();
+    });
+
+    canvas.addEventListener("click", () => {
+      if (!running) startGame();
+    });
+
+    document.addEventListener("pointermove", (event) => {
+      const x = (event.clientX / window.innerWidth - 0.5) * 12;
+      pupil.style.transform = `translateX(${x}px)`;
+    });
+
+    const whispers = [
+      "DO YOU REMEMBER THIS PLACE?",
+      "THE ORDER WATCHES.",
+      "YOU WEREN'T SUPPOSED TO FIND THIS.",
+      "WHY ARE YOU STILL HERE?",
+      "IT IS LOOKING BACK.",
+      "DON'T BLINK."
+    ];
+
+    setInterval(() => {
+      whisper.style.opacity = 0;
+      setTimeout(() => {
+        whisper.textContent = whispers[Math.floor(Math.random() * whispers.length)];
+        whisper.style.opacity = 1;
+      }, 500);
+    }, 6500);
+
+    setInterval(() => {
+      cornerEye.classList.toggle("open");
+    }, 13000);
 
     draw();
     requestAnimationFrame(frame);
