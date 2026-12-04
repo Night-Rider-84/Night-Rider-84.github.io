@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pong</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #10131a;
+      color: #f4f4f4;
+      font: 16px system-ui, sans-serif;
+    }
+    main { width: min(92vw, 800px); text-align: center; }
+    canvas {
+      display: block;
+      width: 100%;
+      background: #080a0f;
+      border: 2px solid #596273;
+      border-radius: 8px;
+    }
+    p { color: #b7c0d0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Pong</h1>
+    <canvas id="game" width="800" height="500" aria-label="Pong game"></canvas>
+    <p>You: W / S or ↑ / ↓ &nbsp;·&nbsp; Space: start or restart</p>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const WIN_SCORE = 5;
+    const paddle = { width: 12, height: 90, speed: 420 };
+    const keys = new Set();
+
+    const player = { x: 30, y: HEIGHT / 2 - paddle.height / 2, score: 0 };
+    const cpu = { x: WIDTH - 30 - paddle.width, y: HEIGHT / 2 - paddle.height / 2, score: 0 };
+    const ball = { x: WIDTH / 2, y: HEIGHT / 2, radius: 9, vx: 0, vy: 0 };
+
+    let running = false;
+    let message = "Press Space to start";
+    let lastTime = 0;
+
+    function resetBall(direction = Math.random() < 0.5 ? -1 : 1) {
+      ball.x = WIDTH / 2;
+      ball.y = HEIGHT / 2;
+      const angle = (Math.random() * 0.8 - 0.4);
+      const speed = 340;
+      ball.vx = direction * speed * Math.cos(angle);
+      ball.vy = speed * Math.sin(angle);
+    }
+
+    function startGame() {
+      if (player.score >= WIN_SCORE || cpu.score >= WIN_SCORE) {
+        player.score = 0;
+        cpu.score = 0;
+        player.y = cpu.y = HEIGHT / 2 - paddle.height / 2;
+      }
+      resetBall();
+      message = "";
+      running = true;
+    }
+
+    function endPoint(scorer) {
+      scorer.score++;
+      running = false;
+
+      if (scorer.score >= WIN_SCORE) {
+        message = scorer === player ? "You win! Press Space to play again" : "CPU wins! Press Space to try again";
+      } else {
+        message = "Press Space to serve";
+      }
+    }
+
+    function clampPaddle(p) {
+      p.y = Math.max(0, Math.min(HEIGHT - paddle.height, p.y));
+    }
+
+    function update(dt) {
+      if (!running) return;
+
+      if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) player.y -= paddle.speed * dt;
+      if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) player.y += paddle.speed * dt;
+      clampPaddle(player);
+
+      // Simple CPU opponent that follows the ball with a little delay.
+      const cpuTarget = ball.y - paddle.height / 2;
+      const cpuSpeed = 300;
+      const difference = cpuTarget - cpu.y;
+      cpu.y += Math.sign(difference) * Math.min(Math.abs(difference), cpuSpeed * dt);
+      clampPaddle(cpu);
+
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= HEIGHT) {
+        ball.vy *= -1;
+        ball.y = Math.max(ball.radius, Math.min(HEIGHT - ball.radius, ball.y));
+      }
+
+      // Paddle collisions; adjust the outgoing angle based on hit location.
+      for (const p of [player, cpu]) {
+        const overlapsX = ball.x + ball.radius >= p.x && ball.x - ball.radius <= p.x + paddle.width;
+        const overlapsY = ball.y + ball.radius >= p.y && ball.y - ball.radius <= p.y + paddle.height;
+
+        if (overlapsX && overlapsY && ((p === player && ball.vx < 0) || (p === cpu && ball.vx > 0))) {
+          const hit = (ball.y - (p.y + paddle.height / 2)) / (paddle.height / 2);
+          const speed = Math.min(Math.hypot(ball.vx, ball.vy) * 1.06, 700);
+          const angle = hit * (Math.PI / 3);
+          const direction = p === player ? 1 : -1;
+          ball.vx = direction * speed * Math.cos(angle);
+          ball.vy = speed * Math.sin(angle);
+          ball.x = p === player ? p.x + paddle.width + ball.radius : p.x - ball.radius;
+        }
+      }
+
+      if (ball.x + ball.radius < 0) endPoint(cpu);
+      if (ball.x - ball.radius > WIDTH) endPoint(player);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      // Dashed center line.
+      ctx.strokeStyle = "#303746";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 12]);
+      ctx.beginPath();
+      ctx.moveTo(WIDTH / 2, 0);
+      ctx.lineTo(WIDTH / 2, HEIGHT);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Score.
+      ctx.fillStyle = "#f4f4f4";
+      ctx.font = "bold 48px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(player.score, WIDTH / 2 - 70, 65);
+      ctx.fillText(cpu.score, WIDTH / 2 + 70, 65);
+
+      // Paddles and ball.
+      ctx.fillRect(player.x, player.y, paddle.width, paddle.height);
+      ctx.fillRect(cpu.x, cpu.y, paddle.width, paddle.height);
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (message) {
+        ctx.fillStyle = "#f4f4f4";
+        ctx.font = "20px system-ui, sans-serif";
+        ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 100);
+      }
+    }
+
+    function frame(time) {
+      const dt = Math.min((time - lastTime) / 1000 || 0, 0.03);
+      lastTime = time;
+      update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
+      keys.add(event.key);
+      if (event.code === "Space" && !running) startGame();
+    });
+
+    window.addEventListener("keyup", (event) => keys.delete(event.key));
+    window.addEventListener("blur", () => keys.clear());
+
+    draw();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
