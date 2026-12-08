@@ -1,303 +1,592 @@
-const canvas = document.querySelector("#game");
-const ctx = canvas?.getContext("2d");
-const startButton = document.querySelector("#start-button");
-const whisper = document.querySelector("#whisper");
-const pupil = document.querySelector(".pupil");
-const cornerEye = document.querySelector("#corner-eye");
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DO NOT LOOK AWAY</title>
 
-if (!canvas || !ctx || !startButton || !whisper || !pupil || !cornerEye) {
-  throw new Error("The game could not start: one or more required HTML elements are missing.");
-}
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&display=swap");
 
-const WIDTH = canvas.width;
-const HEIGHT = canvas.height;
-const WIN_SCORE = 5;
-const PADDLE_WIDTH = 12;
-const PADDLE_HEIGHT = 90;
-const PLAYER_SPEED = 440;
-const CPU_SPEED = 300;
+    :root {
+      --blood: #a00000;
+      --background: #080807;
+      --text: #aaa69b;
+    }
 
-const keys = new Set();
-const touchDirections = new Map();
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-const player = {
-  x: 28,
-  y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
-  score: 0
-};
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--background);
+      color: var(--text);
+      cursor: crosshair;
+      font-family: "Share Tech Mono", monospace;
+    }
 
-const cpu = {
-  x: WIDTH - 28 - PADDLE_WIDTH,
-  y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
-  score: 0
-};
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        transparent 0,
+        rgba(0, 0, 0, .18) 1px,
+        transparent 3px
+      );
+      opacity: .65;
+    }
 
-const ball = {
-  x: WIDTH / 2,
-  y: HEIGHT / 2,
-  radius: 8,
-  vx: 0,
-  vy: 0
-};
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 950px;
+      margin: auto;
+      padding: 30px;
+    }
 
-let running = false;
-let message = "PRESS SPACE OR CLICK TO BEGIN";
-let lastTime = 0;
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid #391010;
+      color: #765d57;
+      font-size: 11px;
+      letter-spacing: 3px;
+    }
 
-function resetBall(direction = Math.random() < 0.5 ? -1 : 1) {
-  ball.x = WIDTH / 2;
-  ball.y = HEIGHT / 2;
+    .status {
+      color: #8c1111;
+    }
 
-  const angle = Math.random() * 0.8 - 0.4;
-  const speed = 340;
+    .hero {
+      margin: 95px 0 55px;
+      text-align: center;
+    }
 
-  ball.vx = direction * speed * Math.cos(angle);
-  ball.vy = speed * Math.sin(angle);
-}
+    .warning {
+      margin-bottom: 25px;
+      color: var(--blood);
+      font-size: 12px;
+      letter-spacing: 6px;
+    }
 
-function startGame() {
-  if (player.score >= WIN_SCORE || cpu.score >= WIN_SCORE) {
-    player.score = 0;
-    cpu.score = 0;
-    player.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
-    cpu.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
-  }
+    h1 {
+      color: #b8afa3;
+      font-family: "Special Elite", cursive;
+      font-size: clamp(40px, 9vw, 82px);
+      font-weight: normal;
+      letter-spacing: -3px;
+    }
 
-  resetBall();
-  message = "";
-  running = true;
-  startButton.textContent = "TRANSMISSION ACTIVE";
-}
+    .subtitle {
+      margin-top: 20px;
+      color: #635b53;
+      font-size: 12px;
+      letter-spacing: 4px;
+    }
 
-function awardPoint(scorer) {
-  scorer.score++;
-  running = false;
+    .message {
+      max-width: 700px;
+      margin: auto;
+      padding: 18px 24px;
+      border-left: 2px solid #570d0d;
+      background: linear-gradient(90deg, #1b0808, transparent);
+      color: #898076;
+      font-size: 13px;
+      line-height: 1.9;
+    }
 
-  if (scorer.score >= WIN_SCORE) {
-    message = scorer === player
-      ? "YOU WON. IT LET YOU WIN."
-      : "THE SIGNAL WON. PRESS SPACE TO TRY AGAIN.";
-    startButton.textContent = "RESTART TRANSMISSION";
-  } else {
-    message = "POINT RECORDED // PRESS SPACE TO SERVE";
-    startButton.textContent = "SERVE AGAIN";
-  }
-}
+    .message strong {
+      color: #a21b1b;
+      font-weight: normal;
+    }
 
-function clampPaddle(paddle) {
-  paddle.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, paddle.y));
-}
+    .section-title {
+      margin: 55px 0 18px;
+      color: #762222;
+      font-size: 11px;
+      letter-spacing: 5px;
+    }
 
-function update(dt) {
-  if (!running) return;
+    .game-frame {
+      padding: 12px;
+      border: 1px solid #391010;
+      background: rgba(12, 8, 8, .88);
+    }
 
-  const movingUp =
-    keys.has("ArrowUp") ||
-    keys.has("KeyW") ||
-    [...touchDirections.values()].includes(-1);
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #291212;
+      background: #080807;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
 
-  const movingDown =
-    keys.has("ArrowDown") ||
-    keys.has("KeyS") ||
-    [...touchDirections.values()].includes(1);
+    .game-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 4px 2px;
+      color: #75685f;
+      font-size: 11px;
+    }
 
-  if (movingUp) player.y -= PLAYER_SPEED * dt;
-  if (movingDown) player.y += PLAYER_SPEED * dt;
-  clampPaddle(player);
+    .touch-controls {
+      display: flex;
+      gap: 8px;
+    }
 
-  const cpuTarget = ball.y - PADDLE_HEIGHT / 2;
-  const cpuDifference = cpuTarget - cpu.y;
-  cpu.y += Math.sign(cpuDifference) *
-    Math.min(Math.abs(cpuDifference), CPU_SPEED * dt);
-  clampPaddle(cpu);
+    .touch-controls button,
+    .restart-button {
+      padding: 9px 13px;
+      border: 1px solid #571212;
+      background: #100909;
+      color: #a7867c;
+      font: 12px "Share Tech Mono", monospace;
+      cursor: pointer;
+      touch-action: none;
+    }
 
-  ball.x += ball.vx * dt;
-  ball.y += ball.vy * dt;
+    .touch-controls button:hover,
+    .touch-controls button:focus-visible,
+    .restart-button:hover,
+    .restart-button:focus-visible {
+      background: #260707;
+      color: #eee;
+      outline: 1px solid #8c1717;
+    }
 
-  if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= HEIGHT) {
-    ball.vy *= -1;
-    ball.y = Math.max(ball.radius, Math.min(HEIGHT - ball.radius, ball.y));
-  }
+    .game-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
 
-  for (const paddle of [player, cpu]) {
-    const overlapsX =
-      ball.x + ball.radius >= paddle.x &&
-      ball.x - ball.radius <= paddle.x + PADDLE_WIDTH;
-    const overlapsY =
-      ball.y + ball.radius >= paddle.y &&
-      ball.y - ball.radius <= paddle.y + PADDLE_HEIGHT;
-    const movingTowardPaddle =
-      (paddle === player && ball.vx < 0) ||
-      (paddle === cpu && ball.vx > 0);
+    #whisper {
+      min-height: 30px;
+      margin: 35px 0;
+      color: #791616;
+      font-family: "Special Elite", cursive;
+      font-size: 16px;
+      letter-spacing: 3px;
+      text-align: center;
+      transition: opacity .5s;
+    }
 
-    if (overlapsX && overlapsY && movingTowardPaddle) {
-      const hitPosition =
-        (ball.y - (paddle.y + PADDLE_HEIGHT / 2)) / (PADDLE_HEIGHT / 2);
-      const speed = Math.min(Math.hypot(ball.vx, ball.vy) * 1.06, 700);
-      const angle = hitPosition * (Math.PI / 3);
-      const direction = paddle === player ? 1 : -1;
+    footer {
+      margin-top: 85px;
+      padding: 30px 0;
+      border-top: 1px solid #321010;
+      color: #493b35;
+      font-size: 10px;
+      letter-spacing: 3px;
+      line-height: 3;
+      text-align: center;
+    }
+
+    footer span {
+      color: #871414;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+
+      .hero {
+        margin-top: 75px;
+      }
+
+      .game-controls {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .touch-controls {
+        width: 100%;
+      }
+
+      .touch-controls button {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <header>
+      <span>ARCHIVE_09 // UNKNOWN</span>
+      <span class="status">● SIGNAL ACTIVE</span>
+    </header>
+
+    <section class="hero">
+      <div class="warning">⚠ UNAUTHORIZED ACCESS DETECTED ⚠</div>
+      <h1>YOU ARE NOT ALONE.</h1>
+      <div class="subtitle">WE HAVE BEEN WAITING FOR YOU.</div>
+    </section>
+
+    <div class="message">
+      <p>
+        Hello, visitor.<br>
+        The game is still running. The signal is not.<br>
+        Move the paddle. Keep your eyes on the ball.<br>
+        <strong>First to five. Do not look away.</strong>
+      </p>
+    </div>
+
+    <div class="section-title">RECOVERED ACTIVITY / PLAY AT YOUR OWN RISK</div>
+
+    <section class="game-frame" aria-label="Pong game">
+      <canvas
+        id="game"
+        width="800"
+        height="500"
+        aria-label="Pong. Use W and S or the arrow keys to move your paddle."
+      ></canvas>
+
+      <div class="game-controls">
+        <span>YOU: W / S OR ↑ / ↓ &nbsp;·&nbsp; SPACE: START / RESTART</span>
+        <div class="touch-controls" aria-label="Touch paddle controls">
+          <button type="button" id="up-button" aria-label="Move paddle up">▲ UP</button>
+          <button type="button" id="down-button" aria-label="Move paddle down">▼ DOWN</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="game-actions">
+      <button class="restart-button" id="start-button" type="button">
+        BEGIN TRANSMISSION
+      </button>
+    </div>
+
+    <div id="whisper" aria-live="polite">DO YOU REMEMBER THIS PLACE?</div>
+
+    <footer>
+      THIS WEBSITE DOES NOT EXIST.
+      <br>
+      THERE IS NOTHING HERE.
+      <br><br>
+      <span>PLEASE STOP LOOKING.</span>
+      <br>
+      ARCHIVE_09 // END OF TRANSMISSION
+    </footer>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+    const startButton = document.querySelector("#start-button");
+    const whisper = document.querySelector("#whisper");
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const WIN_SCORE = 5;
+    const PADDLE_WIDTH = 12;
+    const PADDLE_HEIGHT = 90;
+    const PLAYER_SPEED = 440;
+    const CPU_SPEED = 300;
+
+    const keys = new Set();
+    const touchDirections = new Map();
+
+    const player = {
+      x: 28,
+      y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
+      score: 0
+    };
+
+    const cpu = {
+      x: WIDTH - 28 - PADDLE_WIDTH,
+      y: HEIGHT / 2 - PADDLE_HEIGHT / 2,
+      score: 0
+    };
+
+    const ball = {
+      x: WIDTH / 2,
+      y: HEIGHT / 2,
+      radius: 8,
+      vx: 0,
+      vy: 0
+    };
+
+    let running = false;
+    let message = "PRESS SPACE OR CLICK TO BEGIN";
+    let lastTime = 0;
+
+    function resetBall(direction = Math.random() < 0.5 ? -1 : 1) {
+      ball.x = WIDTH / 2;
+      ball.y = HEIGHT / 2;
+
+      const angle = Math.random() * 0.8 - 0.4;
+      const speed = 340;
 
       ball.vx = direction * speed * Math.cos(angle);
       ball.vy = speed * Math.sin(angle);
-      ball.x = paddle === player
-        ? paddle.x + PADDLE_WIDTH + ball.radius
-        : paddle.x - ball.radius;
     }
-  }
 
-  if (ball.x + ball.radius < 0) {
-    awardPoint(cpu);
-  } else if (ball.x - ball.radius > WIDTH) {
-    awardPoint(player);
-  }
-}
+    function startGame() {
+      if (player.score >= WIN_SCORE || cpu.score >= WIN_SCORE) {
+        player.score = 0;
+        cpu.score = 0;
+        player.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
+        cpu.y = HEIGHT / 2 - PADDLE_HEIGHT / 2;
+      }
 
-function draw() {
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      resetBall();
+      message = "";
+      running = true;
+      startButton.textContent = "TRANSMISSION ACTIVE";
+    }
 
-  const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  gradient.addColorStop(0, "#0b0808");
-  gradient.addColorStop(1, "#100606");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    function awardPoint(scorer) {
+      scorer.score++;
+      running = false;
 
-  ctx.strokeStyle = "#391010";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([9, 12]);
-  ctx.beginPath();
-  ctx.moveTo(WIDTH / 2, 0);
-  ctx.lineTo(WIDTH / 2, HEIGHT);
-  ctx.stroke();
-  ctx.setLineDash([]);
+      if (scorer.score >= WIN_SCORE) {
+        message = scorer === player
+          ? "YOU WON. IT LET YOU WIN."
+          : "THE SIGNAL WON. PRESS SPACE TO TRY AGAIN.";
+        startButton.textContent = "RESTART TRANSMISSION";
+      } else {
+        message = "POINT RECORDED // PRESS SPACE TO SERVE";
+        startButton.textContent = "SERVE AGAIN";
+      }
+    }
 
-  ctx.fillStyle = "#8c1717";
-  ctx.font = "bold 48px 'Share Tech Mono', monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(String(player.score).padStart(2, "0"), WIDTH / 2 - 60, 62);
-  ctx.fillText(String(cpu.score).padStart(2, "0"), WIDTH / 2 + 60, 62);
+    function clampPaddle(paddle) {
+      paddle.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, paddle.y));
+    }
 
-  ctx.shadowColor = "#8c0000";
-  ctx.shadowBlur = 12;
+    function update(dt) {
+      if (!running) return;
 
-  ctx.fillStyle = "#b8afa3";
-  ctx.fillRect(player.x, player.y, PADDLE_WIDTH, PADDLE_HEIGHT);
+      const movingUp =
+        keys.has("ArrowUp") ||
+        keys.has("KeyW") ||
+        [...touchDirections.values()].includes(-1);
 
-  ctx.fillStyle = "#771414";
-  ctx.fillRect(cpu.x, cpu.y, PADDLE_WIDTH, PADDLE_HEIGHT);
+      const movingDown =
+        keys.has("ArrowDown") ||
+        keys.has("KeyS") ||
+        [...touchDirections.values()].includes(1);
 
-  ctx.beginPath();
-  ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#d1c5b7";
-  ctx.fill();
-  ctx.shadowBlur = 0;
+      if (movingUp) player.y -= PLAYER_SPEED * dt;
+      if (movingDown) player.y += PLAYER_SPEED * dt;
+      clampPaddle(player);
 
-  if (message) {
-    ctx.fillStyle = "#a21b1b";
-    ctx.font = "18px 'Share Tech Mono', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 105);
-  }
-}
+      const cpuTarget = ball.y - PADDLE_HEIGHT / 2;
+      const cpuDifference = cpuTarget - cpu.y;
+      cpu.y += Math.sign(cpuDifference) *
+        Math.min(Math.abs(cpuDifference), CPU_SPEED * dt);
+      clampPaddle(cpu);
 
-function frame(time) {
-  const dt = lastTime
-    ? Math.min((time - lastTime) / 1000, 0.03)
-    : 0;
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
 
-  lastTime = time;
-  update(dt);
-  draw();
-  requestAnimationFrame(frame);
-}
+      if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= HEIGHT) {
+        ball.vy *= -1;
+        ball.y = Math.max(ball.radius, Math.min(HEIGHT - ball.radius, ball.y));
+      }
 
-function bindHoldButton(selector, direction) {
-  const button = document.querySelector(selector);
-  if (!button) return;
+      for (const paddle of [player, cpu]) {
+        const overlapsX =
+          ball.x + ball.radius >= paddle.x &&
+          ball.x - ball.radius <= paddle.x + PADDLE_WIDTH;
 
-  button.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    touchDirections.set(event.pointerId, direction);
-    button.setPointerCapture(event.pointerId);
-  });
+        const overlapsY =
+          ball.y + ball.radius >= paddle.y &&
+          ball.y - ball.radius <= paddle.y + PADDLE_HEIGHT;
 
-  function stopPointer(event) {
-    touchDirections.delete(event.pointerId);
-  }
+        const movingTowardPaddle =
+          (paddle === player && ball.vx < 0) ||
+          (paddle === cpu && ball.vx > 0);
 
-  button.addEventListener("pointerup", stopPointer);
-  button.addEventListener("pointercancel", stopPointer);
-  button.addEventListener("lostpointercapture", stopPointer);
-}
+        if (overlapsX && overlapsY && movingTowardPaddle) {
+          const hitPosition =
+            (ball.y - (paddle.y + PADDLE_HEIGHT / 2)) /
+            (PADDLE_HEIGHT / 2);
 
-bindHoldButton("#up-button", -1);
-bindHoldButton("#down-button", 1);
+          const speed = Math.min(
+            Math.hypot(ball.vx, ball.vy) * 1.06,
+            700
+          );
 
-window.addEventListener("keydown", (event) => {
-  const movementKey = ["ArrowUp", "ArrowDown", "KeyW", "KeyS"].includes(event.code);
+          const angle = hitPosition * (Math.PI / 3);
+          const direction = paddle === player ? 1 : -1;
 
-  if (movementKey || event.code === "Space") {
-    event.preventDefault();
-  }
+          ball.vx = direction * speed * Math.cos(angle);
+          ball.vy = speed * Math.sin(angle);
 
-  if (movementKey) keys.add(event.code);
+          ball.x = paddle === player
+            ? paddle.x + PADDLE_WIDTH + ball.radius
+            : paddle.x - ball.radius;
+        }
+      }
 
-  if (event.code === "Space" && !running) {
-    startGame();
-  }
-});
+      if (ball.x + ball.radius < 0) {
+        awardPoint(cpu);
+      } else if (ball.x - ball.radius > WIDTH) {
+        awardPoint(player);
+      }
+    }
 
-window.addEventListener("keyup", (event) => {
-  keys.delete(event.code);
-});
+    function draw() {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-function clearInputs() {
-  keys.clear();
-  touchDirections.clear();
-}
+      const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+      gradient.addColorStop(0, "#0b0808");
+      gradient.addColorStop(1, "#100606");
 
-window.addEventListener("blur", clearInputs);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    clearInputs();
-    lastTime = 0;
-  }
-});
+      ctx.strokeStyle = "#391010";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([9, 12]);
+      ctx.beginPath();
+      ctx.moveTo(WIDTH / 2, 0);
+      ctx.lineTo(WIDTH / 2, HEIGHT);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-startButton.addEventListener("click", () => {
-  if (!running) startGame();
-});
+      ctx.fillStyle = "#8c1717";
+      ctx.font = "bold 48px 'Share Tech Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(String(player.score).padStart(2, "0"), WIDTH / 2 - 60, 62);
+      ctx.fillText(String(cpu.score).padStart(2, "0"), WIDTH / 2 + 60, 62);
 
-canvas.addEventListener("click", () => {
-  if (!running) startGame();
-});
+      ctx.shadowColor = "#8c0000";
+      ctx.shadowBlur = 12;
 
-document.addEventListener("pointermove", (event) => {
-  const offset = (event.clientX / window.innerWidth - 0.5) * 12;
-  pupil.style.transform = `translateX(${offset}px)`;
-});
+      ctx.fillStyle = "#b8afa3";
+      ctx.fillRect(player.x, player.y, PADDLE_WIDTH, PADDLE_HEIGHT);
 
-const whispers = [
-  "DO YOU REMEMBER THIS PLACE?",
-  "THE ORDER WATCHES.",
-  "YOU WEREN'T SUPPOSED TO FIND THIS.",
-  "WHY ARE YOU STILL HERE?",
-  "IT IS LOOKING BACK.",
-  "DON'T BLINK."
-];
+      ctx.fillStyle = "#771414";
+      ctx.fillRect(cpu.x, cpu.y, PADDLE_WIDTH, PADDLE_HEIGHT);
 
-setInterval(() => {
-  whisper.style.opacity = "0";
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#d1c5b7";
+      ctx.fill();
+      ctx.shadowBlur = 0;
 
-  setTimeout(() => {
-    whisper.textContent = whispers[Math.floor(Math.random() * whispers.length)];
-    whisper.style.opacity = "1";
-  }, 500);
-}, 6500);
+      if (message) {
+        ctx.fillStyle = "#a21b1b";
+        ctx.font = "18px 'Share Tech Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(message, WIDTH / 2, HEIGHT / 2 + 105);
+      }
+    }
 
-setInterval(() => {
-  cornerEye.classList.toggle("open");
-}, 13000);
+    function frame(time) {
+      const dt = lastTime
+        ? Math.min((time - lastTime) / 1000, 0.03)
+        : 0;
 
-draw();
-requestAnimationFrame(frame);
+      lastTime = time;
+      update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    function bindHoldButton(selector, direction) {
+      const button = document.querySelector(selector);
+
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        touchDirections.set(event.pointerId, direction);
+        button.setPointerCapture(event.pointerId);
+      });
+
+      function stopPointer(event) {
+        touchDirections.delete(event.pointerId);
+      }
+
+      button.addEventListener("pointerup", stopPointer);
+      button.addEventListener("pointercancel", stopPointer);
+      button.addEventListener("lostpointercapture", stopPointer);
+    }
+
+    bindHoldButton("#up-button", -1);
+    bindHoldButton("#down-button", 1);
+
+    window.addEventListener("keydown", (event) => {
+      const movementKey =
+        event.code === "ArrowUp" ||
+        event.code === "ArrowDown" ||
+        event.code === "KeyW" ||
+        event.code === "KeyS";
+
+      if (movementKey || event.code === "Space") {
+        event.preventDefault();
+      }
+
+      if (movementKey) keys.add(event.code);
+
+      if (event.code === "Space" && !running) {
+        startGame();
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      keys.delete(event.code);
+    });
+
+    function clearInputs() {
+      keys.clear();
+      touchDirections.clear();
+    }
+
+    window.addEventListener("blur", clearInputs);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearInputs();
+        lastTime = 0;
+      }
+    });
+
+    startButton.addEventListener("click", () => {
+      if (!running) startGame();
+    });
+
+    canvas.addEventListener("click", () => {
+      if (!running) startGame();
+    });
+
+    const whispers = [
+      "DO YOU REMEMBER THIS PLACE?",
+      "THE ORDER WATCHES.",
+      "YOU WEREN'T SUPPOSED TO FIND THIS.",
+      "WHY ARE YOU STILL HERE?",
+      "IT IS LOOKING BACK.",
+      "DON'T BLINK."
+    ];
+
+    setInterval(() => {
+      whisper.style.opacity = "0";
+
+      setTimeout(() => {
+        whisper.textContent =
+          whispers[Math.floor(Math.random() * whispers.length)];
+        whisper.style.opacity = "1";
+      }, 500);
+    }, 6500);
+
+    draw();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
