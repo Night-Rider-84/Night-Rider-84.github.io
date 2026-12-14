@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DESCENT</title>
+<style>
+  :root {
+    --bg: #050404;
+    --ink: #b9b2a3;
+    --dim: #6d675c;
+    --blood: #8a0f0f;
+    --blood-bright: #c41818;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #1a0e0e 0%, var(--bg) 60%);
+    color: var(--ink);
+    font-family: "Courier New", Courier, monospace;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* vignette */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%);
+    pointer-events: none; z-index: 5;
+  }
+  /* scanlines */
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.22) 3px);
+    pointer-events: none; z-index: 6;
+  }
+  #static {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 10;
+    opacity: .05;
+    image-rendering: pixelated;
+    mix-blend-mode: screen;
+    transition: opacity .05s;
+  }
+  body.glitch main, body.glitch header { animation: jolt .32s steps(2) 1; }
+  body.glitch h1 { text-shadow: 3px 0 #f00, -3px 0 #0ff; }
+  @keyframes jolt {
+    0% { transform: translate(0,0) skewX(0); filter: contrast(1.4) hue-rotate(0deg); }
+    20% { transform: translate(-6px,2px) skewX(3deg); }
+    40% { transform: translate(5px,-3px) skewX(-4deg); filter: invert(.9); }
+    60% { transform: translate(-3px,4px); }
+    80% { transform: translate(4px,0) skewX(2deg); filter: contrast(2) hue-rotate(40deg); }
+    100% { transform: translate(0,0); }
+  }
+
+  header {
+    text-align: center;
+    padding: 2.5rem 1rem 0;
+    position: relative; z-index: 2;
+  }
+  h1 {
+    font-size: clamp(2.8rem, 10vw, 6.5rem);
+    letter-spacing: .5em;
+    padding-left: .5em;
+    font-weight: normal;
+    color: var(--ink);
+    text-shadow: 0 0 18px rgba(138,15,15,.6);
+    animation: flicker 7s infinite;
+  }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93% { opacity: .3; }
+    94% { opacity: 1; }
+    96% { opacity: .5; }
+    97% { opacity: 1; }
+  }
+  .tag { color: var(--dim); font-size: .85rem; letter-spacing: .3em; margin-top: .4rem; }
+
+  /* ---------- THE EYE ---------- */
+  .eye-wrap { display: flex; justify-content: center; margin: 1.5rem 0 .5rem; }
+  .eye {
+    position: relative;
+    width: 220px; height: 120px;
+    border-radius: 50% / 100%;
+    background:
+      radial-gradient(circle at 50% 50%, #e6dccb 0%, #d1c3ab 55%, #8c6f5c 100%);
+    box-shadow: 0 0 40px rgba(138,15,15,.55), inset 0 0 30px rgba(60,0,0,.9);
+    overflow: hidden;
+    transform-origin: center;
+    animation: blink 6s infinite, throb 3.2s ease-in-out infinite;
+  }
+  .eye::before { /* veins */
+    content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(100deg, transparent 0 30%, rgba(160,20,20,.55) 30.4%, transparent 31.4%),
+      linear-gradient(75deg,  transparent 0 20%, rgba(160,20,20,.5) 20.4%, transparent 21.6%),
+      linear-gradient(-80deg, transparent 0 68%, rgba(160,20,20,.5) 68.4%, transparent 69.6%),
+      linear-gradient(-105deg,transparent 0 80%, rgba(160,20,20,.55) 80.3%, transparent 81.3%);
+    pointer-events: none;
+  }
+  .eye::after { /* eyelid shadow */
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: inset 0 14px 20px rgba(0,0,0,.7), inset 0 -14px 20px rgba(0,0,0,.6);
+    pointer-events: none;
+  }
+  .iris {
+    position: absolute; left: 50%; top: 50%;
+    width: 82px; height: 82px; margin: -41px 0 0 -41px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #000 0 28%, #5b0a0a 30%, #a3200f 52%, #3a0606 78%, #120000 100%);
+    box-shadow: 0 0 10px rgba(0,0,0,.9);
+    will-change: transform;
+  }
+  .pupil {
+    position: absolute; left: 50%; top: 50%;
+    width: 30px; height: 62px; margin: -31px 0 0 -15px;
+    background: #000; border-radius: 50%;
+    animation: dilate 4s ease-in-out infinite;
+  }
+  .pupil::after {
+    content: ""; position: absolute; top: 12%; left: 22%;
+    width: 22%; height: 14%; border-radius: 50%;
+    background: rgba(255,255,255,.35);
+  }
+  @keyframes blink {
+    0%, 93%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(.04); }
+    97% { transform: scaleY(1); }
+  }
+  @keyframes throb { 0%,100% { box-shadow: 0 0 40px rgba(138,15,15,.45), inset 0 0 30px rgba(60,0,0,.9); } 50% { box-shadow: 0 0 70px rgba(196,24,24,.7), inset 0 0 30px rgba(60,0,0,.9); } }
+  @keyframes dilate { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.25,.9); } }
+  .watching { text-align: center; color: var(--dim); font-size: .8rem; letter-spacing: .25em; height: 1.4em; }
+
+  /* ---------- TABS ---------- */
+  nav {
+    display: flex; justify-content: center; gap: .5rem;
+    margin: 1.5rem auto 0; padding: 0 1rem;
+    position: relative; z-index: 2;
+    flex-wrap: wrap;
+  }
+  nav button {
+    background: transparent; color: var(--dim);
+    border: 1px solid #2a2523; padding: .6rem 1.6rem;
+    font: inherit; letter-spacing: .3em; text-transform: uppercase;
+    cursor: pointer; transition: all .2s;
+  }
+  nav button:hover { color: var(--ink); border-color: var(--blood); }
+  nav button[aria-selected="true"] {
+    color: #e8dfcf; border-color: var(--blood);
+    background: rgba(138,15,15,.18);
+    box-shadow: 0 0 14px rgba(138,15,15,.45);
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 5rem; position: relative; z-index: 2; }
+  section[hidden] { display: none; }
+  section h2 { font-weight: normal; letter-spacing: .3em; color: var(--blood-bright); margin-bottom: 1rem; font-size: 1.2rem; text-transform: uppercase; }
+  section p { margin-bottom: 1rem; }
+  .panel { border: 1px solid #261f1d; background: rgba(10,6,6,.7); padding: 1.4rem; }
+  ol.rules { margin-left: 1.4rem; }
+  ol.rules li { margin-bottom: .8rem; }
+  ol.rules li::marker { color: var(--blood-bright); }
+  .whisper { color: var(--dim); font-style: italic; }
+  .redact { background: #000; color: #000; padding: 0 .3em; transition: color .6s; cursor: help; }
+  .redact:hover { color: var(--blood-bright); }
+
+  /* ---------- GAME ---------- */
+  .hud { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: .9rem; letter-spacing: .15em; }
+  .bar { height: 8px; background: #1a1414; border: 1px solid #2a2020; margin-top: .3rem; width: 200px; }
+  .bar > div { height: 100%; background: var(--blood); width: 100%; transition: width .4s; }
+  #story { min-height: 5.5em; margin-bottom: 1.2rem; }
+  .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+  .door {
+    min-height: 170px; cursor: pointer;
+    background: linear-gradient(#120c0b, #050303);
+    border: 1px solid #2d2422; color: var(--dim);
+    font: inherit; text-align: left;
+    padding: 1rem .9rem;
+    display: flex; flex-direction: column; gap: .6rem;
+    position: relative; transition: all .25s;
+  }
+  .door .dname { color: var(--ink); letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; }
+  .door .ddesc { font-size: .85rem; line-height: 1.5; letter-spacing: .02em; }
+  .door::after { content: ""; position: absolute; right: 12px; bottom: 12px; width: 6px; height: 6px; border-radius: 50%; background: #3a2d29; }
+  .door:hover { border-color: var(--blood); color: var(--ink); box-shadow: inset 0 0 25px rgba(138,15,15,.5); }
+  .door:disabled { opacity: .35; cursor: default; }
+  .btn {
+    margin-top: 1rem; background: transparent; color: var(--ink);
+    border: 1px solid var(--blood); padding: .7rem 1.6rem; font: inherit;
+    letter-spacing: .3em; text-transform: uppercase; cursor: pointer;
+  }
+  .btn:hover { background: rgba(138,15,15,.3); }
+  .center { text-align: center; }
+  .inv { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-bottom: 1rem; }
+  .slot { border: 1px solid #261f1d; padding: .6rem; font-size: .75rem; background: #0a0606; line-height: 1.4; }
+  .slot b { color: var(--ink); display: block; letter-spacing: .08em; text-transform: uppercase; }
+  .slot .cnt { color: var(--blood-bright); }
+  .slot .sdesc { color: var(--dim); margin-top: .2rem; }
+  .slot button { margin-top: .4rem; background: transparent; border: 1px solid var(--blood); color: var(--ink); font: inherit; padding: .25rem .7rem; cursor: pointer; letter-spacing: .15em; text-transform: uppercase; font-size: .7rem; }
+  .slot button:hover:not(:disabled) { background: rgba(138,15,15,.3); }
+  .slot button:disabled { opacity: .3; cursor: default; }
+  .slot .passive { color: var(--dim); font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; margin-top: .4rem; }
+  .found { border: 1px dashed var(--blood); padding: .7rem; margin-bottom: 1rem; font-size: .85rem; }
+  .found button { margin: .5rem .5rem 0 0; background: transparent; border: 1px solid var(--blood); color: var(--ink); font: inherit; padding: .3rem .9rem; cursor: pointer; letter-spacing: .15em; text-transform: uppercase; font-size: .75rem; }
+  .found button:hover { background: rgba(138,15,15,.3); }
+
+  /* ---------- DEATH SEQUENCE / GAME OVER ---------- */
+  #death { position: fixed; inset: 0; z-index: 9; overflow: hidden; }
+  #death[hidden] { display: none; }
+  #gameover {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; padding: 1.5rem; overflow-y: auto;
+    background: radial-gradient(ellipse at center, #2a0505 0%, #070202 70%, #000 100%);
+    opacity: 0; pointer-events: none; transition: opacity .9s;
+  }
+  #death.rip #gameover { opacity: 1; pointer-events: auto; }
+  .go-inner { max-width: 560px; width: 100%; text-align: center; margin: auto; }
+  .go-title {
+    font-size: clamp(2.4rem, 9vw, 5rem); letter-spacing: .3em; padding-left: .3em;
+    font-weight: normal; color: var(--blood-bright);
+    text-shadow: 0 0 25px rgba(196,24,24,.7);
+    animation: flicker 5s infinite;
+  }
+  .go-sub { color: var(--ink); margin: 1rem 0; }
+  .go-record { color: #e8dfcf; letter-spacing: .3em; text-transform: uppercase; font-size: .85rem; margin-bottom: 1rem; text-shadow: 0 0 10px var(--blood-bright); }
+  .go-actions .btn { margin: .6rem .4rem 0; }
+  .go-inner h2 { font-weight: normal; letter-spacing: .3em; color: var(--blood-bright); text-transform: uppercase; }
+  table.stats { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .9rem; }
+  table.stats th { text-align: left; font-weight: normal; color: var(--dim); padding: .35rem .5rem; border-bottom: 1px solid #261f1d; }
+  table.stats td { text-align: right; color: var(--ink); padding: .35rem .5rem; border-bottom: 1px solid #261f1d; }
+
+  .half {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    filter: drop-shadow(0 0 8px rgba(196,24,24,.85)) drop-shadow(0 0 2px #000);
+    transition: transform 1.3s cubic-bezier(.55, 0, .9, .35);
+  }
+  .skin {
+    position: absolute; inset: 0; opacity: 0;
+    background:
+      repeating-linear-gradient(to bottom, rgba(255,255,255,.03) 0, rgba(255,255,255,.03) 1px, transparent 2px, transparent 4px),
+      radial-gradient(ellipse at 50% 50%, #140b0a 0%, #050303 85%);
+  }
+  .half.l .skin { clip-path: polygon(0 0, 52% 0, 48% 8%, 53% 16%, 47% 25%, 54% 34%, 49% 43%, 55% 52%, 48% 61%, 53% 70%, 47% 79%, 54% 88%, 49% 100%, 0 100%); }
+  .half.r .skin { clip-path: polygon(52% 0, 100% 0, 100% 100%, 49% 100%, 54% 88%, 47% 79%, 53% 70%, 48% 61%, 55% 52%, 49% 43%, 54% 34%, 47% 25%, 53% 16%, 48% 8%); }
+  #death.grab .skin { opacity: 1; }
+  #death.rip .half.l { transform: translateX(-70%) rotate(-5deg); }
+  #death.rip .half.r { transform: translateX(70%) rotate(5deg); }
+
+  .claw { position: absolute; top: 50%; width: 49vw; z-index: 3; transition: transform 1.2s cubic-bezier(.2, .8, .3, 1); }
+  .claw svg { display: block; width: 100%; height: auto; }
+  .half.l .claw { left: 0; transform: translate(-100%, -50%); }
+  .half.r .claw { right: 0; transform: translate(100%, -50%); }
+  .half.r .claw svg { transform: scaleX(-1); }
+  #death.reach .half .claw { transform: translate(0, -50%); }
+
+  @keyframes dshake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(7px, -5px); }
+    60% { transform: translate(-5px, -3px); }
+    80% { transform: translate(6px, 5px); }
+  }
+  #death.grab:not(.rip) { animation: dshake .4s linear 1; }
+  @media (prefers-reduced-motion: reduce) {
+    #death.grab:not(.rip) { animation: none; }
+    .half, .claw { transition-duration: .4s; }
+  }
+  footer { text-align: center; color: #3a3430; font-size: .7rem; letter-spacing: .3em; padding-bottom: 2rem; position: relative; z-index: 2; }
+
+  @media (max-width: 520px) {
+    .doors { grid-template-columns: 1fr; }
+    .door { min-height: 0; }
+    .inv { grid-template-columns: 1fr; }
+    .eye { width: 170px; height: 94px; }
+    .iris { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+    .pupil { width: 24px; height: 48px; margin: -24px 0 0 -12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    h1, .eye, .pupil { animation: none; }
+    body.glitch main, body.glitch header { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="static"></canvas>
+
+<header>
+  <h1>DESCENT</h1>
+  <p class="tag">THERE IS NO WAY BACK UP</p>
+  <div class="eye-wrap">
+    <div class="eye" id="eye" aria-hidden="true">
+      <div class="iris" id="iris"><div class="pupil"></div></div>
+    </div>
+  </div>
+  <div class="watching" id="watching">it sees you</div>
+</header>
+
+<nav role="tablist">
+  <button role="tab" id="tab-home" aria-selected="true" data-tab="home">Enter</button>
+  <button role="tab" id="tab-instructions" aria-selected="false" data-tab="instructions">Instructions</button>
+  <button role="tab" id="tab-play" aria-selected="false" data-tab="play">Play</button>
+</nav>
+
+<main>
+  <!-- HOME -->
+  <section id="home">
+    <div class="panel">
+      <h2>Welcome, wanderer</h2>
+      <p>Beneath the stairwell there is another stairwell. Beneath that, another. Nobody remembers who built them, only that those who go down are not quite the same when they stop.</p>
+      <p>You are not the first to arrive. You are not the first to be <span class="redact">watched</span>.</p>
+      <p class="whisper">Read the instructions. Then choose a door.</p>
+      <div class="center">
+        <button class="btn" data-goto="instructions">Read the instructions</button>
+        <button class="btn" data-goto="play">Descend</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTRUCTIONS -->
+  <section id="instructions" hidden>
+    <div class="panel">
+      <h2>Instructions</h2>
+      <ol class="rules">
+        <li>Open the <strong>Play</strong> tab and press <strong>Begin descent</strong>.</li>
+        <li>Every floor offers <strong>three doors</strong>. Click one to open it.</li>
+        <li>Each door tells you what it does: how many floors you <strong>descend</strong> and how much <strong>sanity</strong> you lose or regain. Deeper is faster, but it costs more.</li>
+        <li>Your sanity is shown in the top corner. When it reaches <strong>zero</strong>, you are consumed and the descent ends.</li>
+        <li>Each floor deeper raises your <strong>depth</strong>. Your deepest descent is remembered on this device.</li>
+        <li>Sometimes you will find an <strong>item</strong> on a floor. Take it or leave it. Items stay with you until used:
+          <ul style="margin:.5rem 0 0 1.2rem">
+            <li><strong>Sanity Medication</strong> (carry up to 2): restores 10 sanity when used.</li>
+            <li><strong>Flashlight</strong> (carry 1): lets you descend one floor for free, with no door and no sanity cost.</li>
+            <li><strong>Crucifix</strong> (carry 1): passive. If your sanity hits zero, it gives you a 50/50 chance of being revived with 25 sanity. It is used up either way.</li>
+          </ul>
+        </li>
+        <li>The doors are shuffled on every floor. Read them carefully. Some are gambles.</li>
+        <li>Do not look away from the eye. <span class="redact">It knows when you do.</span></li>
+      </ol>
+      <p class="whisper" style="margin-top:1rem">Warning: this page flashes static and flickers. Close it if that bothers you.</p>
+      <div class="center"><button class="btn" data-goto="play">I understand. Descend.</button></div>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" hidden>
+    <div class="panel">
+      <h2>The Descent</h2>
+      <div class="hud">
+        <div>DEPTH: <span id="depth">0</span> &nbsp;|&nbsp; DEEPEST: <span id="best">0</span></div>
+        <div>SANITY<div class="bar"><div id="sanbar"></div></div></div>
+      </div>
+      <div class="inv" id="inv"></div>
+      <p id="story">The stairwell is silent. Press the button when you are ready.</p>
+      <div class="found" id="found" hidden>
+        <span id="foundtxt"></span><br>
+        <button id="take">Take it</button><button id="leave">Leave it</button>
+      </div>
+      <div class="doors" id="doors" hidden>
+        <button class="door" data-i="0"></button>
+        <button class="door" data-i="1"></button>
+        <button class="door" data-i="2"></button>
+      </div>
+      <div class="center"><button class="btn" id="start">Begin descent</button></div>
+    </div>
+  </section>
+</main>
+
+<footer>DESCENT &copy; ████ &mdash; ALL WHO ENTER ARE LOGGED</footer>
+
+<div id="death" hidden>
+  <div id="gameover">
+    <div class="go-inner">
+      <div id="go-main">
+        <h2 class="go-title">GAME OVER</h2>
+        <p class="go-sub" id="go-sub"></p>
+        <p class="go-record" id="go-record" hidden>New deepest descent</p>
+        <div class="go-actions">
+          <button class="btn" id="go-again">Play again</button>
+          <button class="btn" id="go-stats-btn">Statistics</button>
+        </div>
+      </div>
+      <div id="go-stats" hidden>
+        <h2>Statistics</h2>
+        <table class="stats" id="stats-table"></table>
+        <div class="go-actions">
+          <button class="btn" id="go-again2">Play again</button>
+          <button class="btn" id="go-back">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="half l">
+    <div class="skin"></div>
+    <div class="claw">
+      <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g fill="#140b09" stroke="#3a1f1a" stroke-width="3" stroke-linejoin="round">
+          <path d="M0 105 C120 96 220 102 300 110 L300 192 C220 200 120 204 0 195 Z"/>
+          <ellipse cx="330" cy="150" rx="58" ry="54"/>
+          <path d="M375 112 C430 98 480 96 515 104 L515 118 C480 112 430 120 378 132 Z"/>
+          <path d="M378 135 C440 122 495 124 535 134 L535 148 C495 140 440 146 380 156 Z"/>
+          <path d="M378 158 C440 150 490 155 525 168 L522 182 C488 172 440 172 378 180 Z"/>
+          <path d="M370 182 C420 178 460 186 485 202 L476 214 C450 202 415 200 372 204 Z"/>
+        </g>
+        <g fill="none" stroke="#5a0d0d" stroke-width="2">
+          <path d="M20 125 C120 120 200 125 290 130"/>
+          <path d="M30 175 C120 180 210 176 290 170"/>
+        </g>
+        <g fill="#cfc2a8" stroke="#6b1010" stroke-width="2" stroke-linejoin="round">
+          <path d="M512 102 L590 120 L512 119 Z"/>
+          <path d="M532 132 L600 152 L532 149 Z"/>
+          <path d="M520 166 L588 190 L520 183 Z"/>
+          <path d="M480 200 L535 232 L476 216 Z"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="half r">
+    <div class="skin"></div>
+    <div class="claw">
+      <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g fill="#140b09" stroke="#3a1f1a" stroke-width="3" stroke-linejoin="round">
+          <path d="M0 105 C120 96 220 102 300 110 L300 192 C220 200 120 204 0 195 Z"/>
+          <ellipse cx="330" cy="150" rx="58" ry="54"/>
+          <path d="M375 112 C430 98 480 96 515 104 L515 118 C480 112 430 120 378 132 Z"/>
+          <path d="M378 135 C440 122 495 124 535 134 L535 148 C495 140 440 146 380 156 Z"/>
+          <path d="M378 158 C440 150 490 155 525 168 L522 182 C488 172 440 172 378 180 Z"/>
+          <path d="M370 182 C420 178 460 186 485 202 L476 214 C450 202 415 200 372 204 Z"/>
+        </g>
+        <g fill="none" stroke="#5a0d0d" stroke-width="2">
+          <path d="M20 125 C120 120 200 125 290 130"/>
+          <path d="M30 175 C120 180 210 176 290 170"/>
+        </g>
+        <g fill="#cfc2a8" stroke="#6b1010" stroke-width="2" stroke-linejoin="round">
+          <path d="M512 102 L590 120 L512 119 Z"/>
+          <path d="M532 132 L600 152 L532 149 Z"/>
+          <path d="M520 166 L588 190 L520 183 Z"/>
+          <path d="M480 200 L535 232 L476 216 Z"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Tabs ---------- */
+  var tabs = document.querySelectorAll("nav button");
+  var sections = { home: document.getElementById("home"), instructions: document.getElementById("instructions"), play: document.getElementById("play") };
+  function show(name) {
+    Object.keys(sections).forEach(function (k) { sections[k].hidden = (k !== name); });
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false"); });
+    triggerStatic(180);
+  }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.dataset.tab); }); });
+  document.querySelectorAll("[data-goto]").forEach(function (b) {
+    b.addEventListener("click", function () { show(b.dataset.goto); });
+  });
+
+  /* ---------- Eye that follows the cursor ---------- */
+  var eye = document.getElementById("eye");
+  var iris = document.getElementById("iris");
+  var watching = document.getElementById("watching");
+  var target = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  var cur = { x: 0, y: 0 };
+  var lastMove = Date.now();
+
+  function onMove(e) {
+    var p = e.touches ? e.touches[0] : e;
+    target.x = p.clientX; target.y = p.clientY;
+    lastMove = Date.now();
+  }
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("touchmove", onMove, { passive: true });
+
+  function trackEye() {
+    var r = eye.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = target.x - cx, dy = target.y - cy;
+    var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    var maxX = r.width * 0.26, maxY = r.height * 0.22;
+    var f = Math.min(dist / 150, 1);
+    var tx = (dx / dist) * maxX * f;
+    var ty = (dy / dist) * maxY * f;
+    cur.x += (tx - cur.x) * 0.22;
+    cur.y += (ty - cur.y) * 0.22;
+    iris.style.transform = "translate(" + cur.x.toFixed(2) + "px," + cur.y.toFixed(2) + "px)";
+    requestAnimationFrame(trackEye);
+  }
+  requestAnimationFrame(trackEye);
+
+  var phrases = ["it sees you", "it has always seen you", "do not look away", "keep still", "closer", "it remembers your face", "you cannot hide"];
+  setInterval(function () {
+    if (Date.now() - lastMove > 4000) {
+      watching.textContent = "why have you stopped moving?";
+    } else {
+      watching.textContent = phrases[Math.floor(Math.random() * phrases.length)];
+    }
+  }, 3500);
+
+  /* ---------- Static effect ---------- */
+  var canvas = document.getElementById("static");
+  var ctx = canvas.getContext("2d");
+  var W = 220, H = 140;
+  canvas.width = W; canvas.height = H;
+  var img = ctx.createImageData(W, H);
+  var burstUntil = 0;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function drawNoise() {
+    var d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var v = Math.random() * 255;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  var tickCount = 0;
+  function noiseLoop() {
+    tickCount++;
+    var bursting = Date.now() < burstUntil;
+    if (bursting || tickCount % 4 === 0) drawNoise();
+    requestAnimationFrame(noiseLoop);
+  }
+  requestAnimationFrame(noiseLoop);
+
+  function triggerStatic(ms) {
+    ms = ms || 350;
+    burstUntil = Date.now() + ms;
+    canvas.style.opacity = reduced ? "0.25" : "0.7";
+    if (!reduced) document.body.classList.add("glitch");
+    setTimeout(function () {
+      canvas.style.opacity = "";
+      document.body.classList.remove("glitch");
+    }, ms);
+  }
+  // A burst of static every few seconds (randomly 3-7s)
+  (function scheduleStatic() {
+    setTimeout(function () {
+      triggerStatic(200 + Math.random() * 400);
+      scheduleStatic();
+    }, 3000 + Math.random() * 4000);
+  })();
+
+  /* ---------- Game ---------- */
+  var depthEl = document.getElementById("depth");
+  var bestEl = document.getElementById("best");
+  var sanBar = document.getElementById("sanbar");
+  var story = document.getElementById("story");
+  var doorsWrap = document.getElementById("doors");
+  var doorBtns = doorsWrap.querySelectorAll(".door");
+  var startBtn = document.getElementById("start");
+  var invEl = document.getElementById("inv");
+  var foundEl = document.getElementById("found");
+  var foundTxt = document.getElementById("foundtxt");
+  var takeBtn = document.getElementById("take");
+  var leaveBtn = document.getElementById("leave");
+
+  var depth = 0, sanity = 100, alive = false, options = [], busy = false;
+  var items = { meds: 0, light: 0, cross: 0 }, foundKey = null;
+  var run = null, deathTimers = [];
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("descent_best") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  var arrive = [
+    "The air grows colder. Something below is breathing in time with you.",
+    "The wall is damp. It is warm, like skin.",
+    "A light flickers. Beneath it, a shadow that does not match anything in the room.",
+    "You hear your own footsteps, a second too late.",
+    "Whispering from the vents. It says your name, slightly wrong.",
+    "The stairs here are worn smooth by thousands of feet. None of them were leaving.",
+    "A child's drawing is taped to the wall. It is a drawing of this room. It has you in it."
+  ];
+  // d = floors descended, s = sanity change (negative = loss)
+  var pool = [
+    { name: "The Quiet Stairwell", desc: "Descend 1 floor. Lose 5 sanity.", d: 1, s: -5,
+      msg: "The stairs are narrow and silent. Nothing follows you. Probably." },
+    { name: "The Whispering Door", desc: "Descend 2 floors. Lose 20 sanity.", d: 2, s: -20,
+      msg: "The whispers say your name, then your mother's. You stumble through, two floors down." },
+    { name: "The Open Pit", desc: "Jump in. Descend 3 floors. Lose 35 sanity.", d: 3, s: -35,
+      msg: "You fall for far longer than three floors. Something below catches you gently." },
+    { name: "The Candlelit Alcove", desc: "Descend 1 floor. Restore 10 sanity.", d: 1, s: 10,
+      msg: "A single candle burns for you. Whoever lit it is still in the room." },
+    { name: "The Servants' Lift", desc: "Descend 2 floors. Lose 12 sanity.", d: 2, s: -12,
+      msg: "The lift groans downward. The buttons count past numbers that should not exist." },
+    { name: "The Crawlspace", desc: "Descend 1 floor. Lose 14 sanity.", d: 1, s: -14,
+      msg: "You crawl through the dark. Something crawls alongside you, matching your pace." },
+    { name: "The Mirror Door", desc: "A gamble. 50%: descend 3 floors, lose nothing. 50%: descend 1 floor, lose 30 sanity.",
+      gamble: {
+        win:  { d: 3, s: 0,   msg: "Your reflection nods and steps aside. Three floors fall away." },
+        lose: { d: 1, s: -30, msg: "Your reflection does not move when you do. It smiles after you leave." }
+      } }
+  ];
+  var deathMsg = [
+    "You stop being able to remember the way up. Then you stop being able to remember up.",
+    "The eye opens wider. You are no longer looking at it. It is looking at you from the inside.",
+    "The dark is kind to you at the end. It was always going to be."
+  ];
+
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  /* ---- Items ---- */
+  var ITEMS = {
+    meds:  { name: "Sanity Medication", cap: 2, desc: "Restores 10 sanity." },
+    light: { name: "Flashlight",        cap: 1, desc: "Descend 1 floor for free." },
+    cross: { name: "Crucifix",          cap: 1, desc: "50% chance to revive you if your sanity hits zero." }
+  };
+  // weighted so medication is common and crucifixes are rare
+  var FIND_TABLE = ["meds", "meds", "meds", "light", "light", "cross"];
+
+  function renderInv() {
+    invEl.textContent = "";
+    Object.keys(ITEMS).forEach(function (k) {
+      var it = ITEMS[k];
+      var slot = document.createElement("div");
+      slot.className = "slot";
+      var title = document.createElement("b");
+      title.textContent = it.name + " ";
+      var cnt = document.createElement("span");
+      cnt.className = "cnt"; cnt.textContent = items[k] + "/" + it.cap;
+      title.appendChild(cnt);
+      var d = document.createElement("div");
+      d.className = "sdesc"; d.textContent = it.desc;
+      slot.appendChild(title); slot.appendChild(d);
+      if (k === "cross") {
+        var p = document.createElement("div");
+        p.className = "passive"; p.textContent = items.cross ? "Protecting you" : "Passive";
+        slot.appendChild(p);
+      } else {
+        var btn = document.createElement("button");
+        btn.textContent = "Use";
+        if (k === "meds") {
+          btn.disabled = !alive || items.meds < 1 || sanity >= 100;
+          btn.addEventListener("click", useMed);
+        } else {
+          btn.disabled = !alive || busy || items.light < 1;
+          btn.addEventListener("click", useLight);
+        }
+        slot.appendChild(btn);
+      }
+      invEl.appendChild(slot);
+    });
+  }
+
+  function useMed() {
+    if (!alive || items.meds < 1 || sanity >= 100) return;
+    items.meds--;
+    var beforeMed = sanity;
+    sanity = Math.min(100, sanity + 10);
+    run.gained += sanity - beforeMed;
+    run.medsUsed++;
+    story.textContent = "You swallow a pill dry. The whispers soften. (+10 sanity)";
+    updateHud(); renderInv();
+  }
+
+  function useLight() {
+    if (!alive || busy || items.light < 1) return;
+    items.light--;
+    run.lightUsed++;
+    run.lightFloors++;
+    depth++;
+    if (depth > best) {
+      best = depth;
+      try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
+    }
+    updateHud();
+    triggerStatic(200);
+    newFloor();
+    story.textContent = "The flashlight beam finds a hidden stair and you slip down a floor unseen. Floor " + depth + ". " + pick(arrive);
+  }
+
+  function hideFound() { foundKey = null; foundEl.hidden = true; }
+  function showFound(k) {
+    foundKey = k;
+    run.found++;
+    foundTxt.textContent = "You find a " + ITEMS[k].name + ". " + ITEMS[k].desc;
+    foundEl.hidden = false;
+  }
+  takeBtn.addEventListener("click", function () {
+    if (foundKey && items[foundKey] < ITEMS[foundKey].cap) { items[foundKey]++; run.taken++; }
+    hideFound(); renderInv();
+  });
+  leaveBtn.addEventListener("click", hideFound);
+
+  function updateHud() {
+    depthEl.textContent = depth;
+    bestEl.textContent = best;
+    sanBar.style.width = Math.max(sanity, 0) + "%";
+  }
+  function newFloor() {
+    // pick three different options at random
+    var copy = pool.slice();
+    options = [];
+    for (var n = 0; n < 3; n++) {
+      options.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+    }
+    doorBtns.forEach(function (b, idx) {
+      b.textContent = "";
+      var nm = document.createElement("span");
+      nm.className = "dname"; nm.textContent = options[idx].name;
+      var ds = document.createElement("span");
+      ds.className = "ddesc"; ds.textContent = options[idx].desc;
+      b.appendChild(nm); b.appendChild(ds);
+      b.disabled = false;
+    });
+    story.textContent = "Floor " + depth + ". " + pick(arrive) + " Choose your way down.";
+    busy = false;
+    hideFound();
+    if (Math.random() < 0.4) {
+      var avail = FIND_TABLE.filter(function (k) { return items[k] < ITEMS[k].cap; });
+      if (avail.length) showFound(pick(avail));
+    }
+    renderInv();
+  }
+  function end(prefix) {
+    alive = false;
+    doorBtns.forEach(function (b) { b.disabled = true; });
+    hideFound();
+    renderInv();
+    story.textContent = (prefix ? prefix + " " : "") + pick(deathMsg) + "  You reached depth " + depth + ".";
+    startBtn.hidden = false;
+    startBtn.textContent = "Descend again";
+    triggerStatic(900);
+    run.ms = Date.now() - run.start;
+    playDeath();
+  }
+
+  startBtn.addEventListener("click", function () {
+    depth = 1; sanity = 100; alive = true; busy = false;
+    items = { meds: 0, light: 0, cross: 0 };
+    run = newRun();
+    startBtn.hidden = true;
+    doorsWrap.hidden = false;
+    updateHud();
+    newFloor();
+    triggerStatic(300);
+  });
+
+  doorBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!alive) return;
+      hideFound();
+      busy = true;
+      var o = options[parseInt(b.dataset.i, 10)];
+      var out = o.gamble ? (Math.random() < 0.5 ? o.gamble.win : o.gamble.lose) : o;
+      var before = sanity;
+      sanity = Math.min(100, sanity + out.s);
+      depth += out.d;
+      run.doors++;
+      run.killedBy = o.name;
+      if (sanity < before) run.lost += before - sanity; else run.gained += sanity - before;
+      if (o.gamble) { if (out === o.gamble.win) run.gamblesWon++; else run.gamblesLost++; }
+      story.textContent = out.msg;
+      if (out.s <= -15) triggerStatic(350);
+      if (depth > best) {
+        best = depth;
+        try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
+      }
+      updateHud();
+      if (sanity <= 0) {
+        if (items.cross > 0) {
+          items.cross = 0;
+          if (Math.random() < 0.5) {
+            sanity = 25;
+            run.crossResult = "revived";
+            story.textContent = "Your mind shatters, but the crucifix burns white-hot in your hand and drags you back. (Crucifix used up. Sanity restored to 25.)";
+            triggerStatic(700);
+            updateHud();
+          } else {
+            run.crossResult = "failed";
+            end("The crucifix cracks in your hand. Nothing answers.");
+            return;
+          }
+        } else { end(); return; }
+      }
+      renderInv();
+      doorBtns.forEach(function (x) { x.disabled = true; });
+      setTimeout(function () { if (alive) newFloor(); }, 2400);
+    });
+  });
+  /* ---- Run statistics, death sequence and game over screen ---- */
+  var deathEl = document.getElementById("death");
+  var goMain = document.getElementById("go-main");
+  var goStats = document.getElementById("go-stats");
+  var statsTable = document.getElementById("stats-table");
+
+  function newRun() {
+    return {
+      start: Date.now(), ms: 0, prevBest: best,
+      doors: 0, lightFloors: 0, lost: 0, gained: 0,
+      found: 0, taken: 0, medsUsed: 0, lightUsed: 0,
+      crossResult: "none", gamblesWon: 0, gamblesLost: 0, killedBy: ""
+    };
+  }
+
+  function fmtTime(ms) {
+    var s = Math.round(ms / 1000), m = Math.floor(s / 60);
+    s = s % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function buildStats() {
+    document.getElementById("go-sub").textContent = "The dark has taken you at depth " + depth + ".";
+    document.getElementById("go-record").hidden = !(depth > run.prevBest);
+    var crossText = { none: "Never used", revived: "Revived you once", failed: "Failed to save you" }[run.crossResult];
+    var rows = [
+      ["Depth reached", depth],
+      ["Deepest ever", best],
+      ["Time survived", fmtTime(run.ms)],
+      ["Doors opened", run.doors],
+      ["Floors skipped with flashlight", run.lightFloors],
+      ["Sanity lost", run.lost],
+      ["Sanity restored", run.gained],
+      ["Items found", run.found],
+      ["Items taken", run.taken],
+      ["Medications used", run.medsUsed],
+      ["Flashlights used", run.lightUsed],
+      ["Crucifix", crossText],
+      ["Mirror gambles won / lost", run.gamblesWon + " / " + run.gamblesLost],
+      ["Killed by", run.killedBy || "the dark"]
+    ];
+    statsTable.textContent = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      var th = document.createElement("th"); th.textContent = r[0];
+      var td = document.createElement("td"); td.textContent = r[1];
+      tr.appendChild(th); tr.appendChild(td);
+      statsTable.appendChild(tr);
+    });
+  }
+
+  function clearDeathTimers() { deathTimers.forEach(clearTimeout); deathTimers = []; }
+  function later(fn, ms) { deathTimers.push(setTimeout(fn, ms)); }
+  function showGoMain() { goMain.hidden = false; goStats.hidden = true; }
+  function showGoStats() { goMain.hidden = true; goStats.hidden = false; }
+
+  function playDeath() {
+    clearDeathTimers();
+    buildStats();
+    showGoMain();
+    deathEl.className = "";
+    deathEl.hidden = false;
+    later(function () { deathEl.classList.add("reach"); }, 800);          // claws reach in from the sides
+    later(function () { deathEl.classList.add("grab"); triggerStatic(600); }, 2100); // they grab the screen
+    later(function () { deathEl.classList.add("rip"); }, 2800);            // and tear it open
+    later(function () { document.getElementById("go-again").focus(); }, 4200);
+  }
+
+  function playAgain() {
+    clearDeathTimers();
+    deathEl.hidden = true;
+    deathEl.className = "";
+    show("play");
+    startBtn.click();
+  }
+
+  document.getElementById("go-again").addEventListener("click", playAgain);
+  document.getElementById("go-again2").addEventListener("click", playAgain);
+  document.getElementById("go-stats-btn").addEventListener("click", showGoStats);
+  document.getElementById("go-back").addEventListener("click", showGoMain);
+
+  updateHud();
+  renderInv();
+})();
+</script>
+</body>
+</html>
