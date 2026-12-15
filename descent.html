@@ -503,7 +503,7 @@
   }
   requestAnimationFrame(trackEye);
 
-  var phrases = ["it sees you", "it has always seen you", "do not look away", "keep still", "closer", "it remembers your face", "you cannot hide"];
+  var phrases = ["hey", "it has always seen you", "do not look away", "keep still", "closer", "it remembers your face", "you cannot hide"];
   setInterval(function () {
     if (Date.now() - lastMove > 4000) {
       watching.textContent = "why have you stopped moving?";
@@ -708,7 +708,7 @@
     sanity = Math.min(100, sanity + 10);
     run.gained += sanity - beforeMed;
     run.medsUsed++;
-    story.textContent = "You swallow a pill dry. The whispers soften. (+10 sanity)";
+    story.textContent = "Be careful, don't get addicted! (+10 sanity)";
     updateHud(); renderInv();
   }
 
@@ -725,14 +725,14 @@
     updateHud();
     triggerStatic(200);
     newFloor();
-    story.textContent = "The flashlight beam finds a hidden stair and you slip down a floor unseen. Floor " + depth + ". " + pick(arrive);
+    story.textContent = "Why do they have disposable flashlights down here? Floor " + depth + ". " + pick(arrive);
   }
 
   function hideFound() { foundKey = null; foundEl.hidden = true; }
   function showFound(k) {
     foundKey = k;
     run.found++;
-    foundTxt.textContent = "You find a " + ITEMS[k].name + ". " + ITEMS[k].desc;
+    foundTxt.textContent = "You find a " + ITEMS[k].name + ". Good for you!Qq2" + ITEMS[k].desc;
     foundEl.hidden = false;
   }
   takeBtn.addEventListener("click", function () {
