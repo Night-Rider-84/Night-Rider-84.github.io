@@ -39,19 +39,19 @@
   #static {
     position: fixed; inset: 0; width: 100%; height: 100%;
     pointer-events: none; z-index: 10;
-    opacity: .05;
+    opacity: .025;
     image-rendering: pixelated;
     mix-blend-mode: screen;
     transition: opacity .05s;
   }
   body.glitch main, body.glitch header { animation: jolt .32s steps(2) 1; }
-  body.glitch h1 { text-shadow: 3px 0 #f00, -3px 0 #0ff; }
+  body.glitch h1 { text-shadow: 1px 0 #f00, -1px 0 #0ff; }
   @keyframes jolt {
-    0% { transform: translate(0,0) skewX(0); filter: contrast(1.4) hue-rotate(0deg); }
-    20% { transform: translate(-6px,2px) skewX(3deg); }
-    40% { transform: translate(5px,-3px) skewX(-4deg); filter: invert(.9); }
-    60% { transform: translate(-3px,4px); }
-    80% { transform: translate(4px,0) skewX(2deg); filter: contrast(2) hue-rotate(40deg); }
+    0% { transform: translate(0,0) skewX(0); filter: contrast(1.1); }
+    20% { transform: translate(-2px,1px) skewX(1deg); }
+    40% { transform: translate(2px,-1px) skewX(-1deg); filter: contrast(1.15); }
+    60% { transform: translate(-1px,1px); }
+    80% { transform: translate(1px,0) skewX(.5deg); filter: contrast(1.1); }
     100% { transform: translate(0,0); }
   }
 
@@ -184,6 +184,10 @@
   .door::after { content: ""; position: absolute; right: 12px; bottom: 12px; width: 6px; height: 6px; border-radius: 50%; background: #3a2d29; }
   .door:hover { border-color: var(--blood); color: var(--ink); box-shadow: inset 0 0 25px rgba(138,15,15,.5); }
   .door:disabled { opacity: .35; cursor: default; }
+  .door.rare { border-color: #5a0d0d; box-shadow: inset 0 0 18px rgba(138,15,15,.35); }
+  .door.rare .dname { color: var(--blood-bright); }
+  .door.holy { border-color: #8f7a3a; box-shadow: inset 0 0 22px rgba(200,170,80,.25); }
+  .door.holy .dname { color: #d9c37a; }
   .btn {
     margin-top: 1rem; background: transparent; color: var(--ink);
     border: 1px solid var(--blood); padding: .7rem 1.6rem; font: inherit;
@@ -203,6 +207,7 @@
   .found { border: 1px dashed var(--blood); padding: .7rem; margin-bottom: 1rem; font-size: .85rem; }
   .found button { margin: .5rem .5rem 0 0; background: transparent; border: 1px solid var(--blood); color: var(--ink); font: inherit; padding: .3rem .9rem; cursor: pointer; letter-spacing: .15em; text-transform: uppercase; font-size: .75rem; }
   .found button:hover { background: rgba(138,15,15,.3); }
+  .found[hidden] { display: none; }
 
   /* ---------- DEATH SEQUENCE / GAME OVER ---------- */
   #death { position: fixed; inset: 0; z-index: 9; overflow: hidden; }
@@ -334,6 +339,7 @@
           </ul>
         </li>
         <li>The doors are shuffled on every floor. Read them carefully. Some are gambles.</li>
+        <li><strong>Rare doors</strong> also lurk down here. Some demand a <strong>sacrifice</strong> of your items, some will send you back <strong>up</strong>, and a few cost far more than they give. One is said to appear only to those carrying a crucifix, and almost never. Read every door before you open it.</li>
         <li>Do not look away from the eye. <span class="redact">It knows when you do.</span></li>
       </ol>
       <p class="whisper" style="margin-top:1rem">Warning: this page flashes static and flickers. Close it if that bothers you.</p>
@@ -354,6 +360,10 @@
       <div class="found" id="found" hidden>
         <span id="foundtxt"></span><br>
         <button id="take">Take it</button><button id="leave">Leave it</button>
+      </div>
+      <div class="found" id="sacrifice" hidden>
+        <span>The door asks for payment. Choose an item to give up:</span><br>
+        <span id="sacbtns"></span>
       </div>
       <div class="doors" id="doors" hidden>
         <button class="door" data-i="0"></button>
@@ -531,7 +541,7 @@
   function triggerStatic(ms) {
     ms = ms || 350;
     burstUntil = Date.now() + ms;
-    canvas.style.opacity = reduced ? "0.25" : "0.7";
+    canvas.style.opacity = reduced ? "0.1" : "0.3";
     if (!reduced) document.body.classList.add("glitch");
     setTimeout(function () {
       canvas.style.opacity = "";
@@ -541,7 +551,7 @@
   // A burst of static every few seconds (randomly 3-7s)
   (function scheduleStatic() {
     setTimeout(function () {
-      triggerStatic(200 + Math.random() * 400);
+      triggerStatic(150 + Math.random() * 250);
       scheduleStatic();
     }, 3000 + Math.random() * 4000);
   })();
@@ -559,6 +569,8 @@
   var foundTxt = document.getElementById("foundtxt");
   var takeBtn = document.getElementById("take");
   var leaveBtn = document.getElementById("leave");
+  var sacEl = document.getElementById("sacrifice");
+  var sacBtns = document.getElementById("sacbtns");
 
   var depth = 0, sanity = 100, alive = false, options = [], busy = false;
   var items = { meds: 0, light: 0, cross: 0 }, foundKey = null;
@@ -576,7 +588,20 @@
     "The stairs here are worn smooth by thousands of feet. None of them were leaving.",
     "A child's drawing is taped to the wall. It is a drawing of this room. It has you in it."
   ];
-  // d = floors descended, s = sanity change (negative = loss)
+
+  /* ---- Items ---- */
+  var ITEMS = {
+    meds:  { name: "Sanity Medication", cap: 2, desc: "Restores 10 sanity." },
+    light: { name: "Flashlight",        cap: 1, desc: "Descend 1 floor for free." },
+    cross: { name: "Crucifix",          cap: 1, desc: "50% chance to revive you if your sanity hits zero." }
+  };
+  // weighted so medication is common and crucifixes are rare
+  var FIND_TABLE = ["meds", "meds", "meds", "light", "light", "cross"];
+
+  function itemCount() { return items.meds + items.light + items.cross; }
+
+  // d = floors descended (negative = ascend), s = sanity change (negative = loss)
+  // w = spawn weight (default 10). need() = door only appears when true.
   var pool = [
     { name: "The Quiet Stairwell", desc: "Descend 1 floor. Lose 5 sanity.", d: 1, s: -5,
       msg: "The stairs are narrow and silent. Nothing follows you. Probably." },
@@ -594,8 +619,29 @@
       gamble: {
         win:  { d: 3, s: 0,   msg: "Your reflection nods and steps aside. Three floors fall away." },
         lose: { d: 1, s: -30, msg: "Your reflection does not move when you do. It smiles after you leave." }
-      } }
+      } },
+
+    /* ---- Rare doors ---- */
+    { name: "The Ebony Entrance", rare: true, w: 14, sac: true,
+      desc: "Descend 5 floors. Sacrifice one of your items.", d: 5, s: 0,
+      need: function () { return itemCount() > 0; },
+      msg: "The black door drinks your offering and opens without a sound. Five floors fall away." },
+    { name: "The Heavenly Passageway", rare: true, holy: true, w: 5, heavenly: true,
+      desc: "Descend 15 floors. Restore 50 sanity. Gain an item. Sacrifice your crucifix.", d: 15, s: 50,
+      need: function () { return items.cross > 0; },
+      msg: "The crucifix dissolves into light. Warmth floods you, and the stairs unfold beneath your feet, fifteen floors down." },
+    { name: "The Deathly Dormitory", rare: true, w: 10, wipe: true,
+      desc: "Descend 30 floors. Lose 50 sanity and ALL of your items.", d: 30, s: -50,
+      msg: "Rows of empty beds, and every sleeper's face is yours. You leave everything behind and run thirty floors down." },
+    { name: "The Spirit Trade", rare: true, w: 14, gift: "cross",
+      desc: "Ascend 10 floors. Receive a free crucifix.", d: -10, s: 0,
+      need: function () { return depth > 10; },
+      msg: "A pale figure takes your hand and walks you up ten floors. It presses a crucifix into your palm and does not say what it wants in return." },
+    { name: "The Blood Gulch", rare: true, w: 7, wipe: true,
+      desc: "Descend 100 floors. Lose 99 sanity and ALL of your items.", d: 100, s: -99,
+      msg: "The floor opens like a throat. You fall for a hundred floors, and the dark takes all you carried." }
   ];
+
   var deathMsg = [
     "You stop being able to remember the way up. Then you stop being able to remember up.",
     "The eye opens wider. You are no longer looking at it. It is looking at you from the inside.",
@@ -604,14 +650,22 @@
 
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-  /* ---- Items ---- */
-  var ITEMS = {
-    meds:  { name: "Sanity Medication", cap: 2, desc: "Restores 10 sanity." },
-    light: { name: "Flashlight",        cap: 1, desc: "Descend 1 floor for free." },
-    cross: { name: "Crucifix",          cap: 1, desc: "50% chance to revive you if your sanity hits zero." }
-  };
-  // weighted so medication is common and crucifixes are rare
-  var FIND_TABLE = ["meds", "meds", "meds", "light", "light", "cross"];
+  // pick three different doors, weighted, skipping any whose requirement isn't met
+  function pickDoors() {
+    var avail = pool.filter(function (o) { return !o.need || o.need(); });
+    var chosen = [];
+    for (var n = 0; n < 3 && avail.length; n++) {
+      var total = 0;
+      avail.forEach(function (o) { total += (o.w || 10); });
+      var r = Math.random() * total, idx = 0;
+      for (var i = 0; i < avail.length; i++) {
+        r -= (avail[i].w || 10);
+        if (r <= 0) { idx = i; break; }
+      }
+      chosen.push(avail.splice(idx, 1)[0]);
+    }
+    return chosen;
+  }
 
   function renderInv() {
     invEl.textContent = "";
@@ -693,24 +747,22 @@
     sanBar.style.width = Math.max(sanity, 0) + "%";
   }
   function newFloor() {
-    // pick three different options at random
-    var copy = pool.slice();
-    options = [];
-    for (var n = 0; n < 3; n++) {
-      options.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
-    }
+    options = pickDoors();
     doorBtns.forEach(function (b, idx) {
+      var o = options[idx];
       b.textContent = "";
+      b.className = "door" + (o.rare ? " rare" : "") + (o.holy ? " holy" : "");
       var nm = document.createElement("span");
-      nm.className = "dname"; nm.textContent = options[idx].name;
+      nm.className = "dname"; nm.textContent = o.name;
       var ds = document.createElement("span");
-      ds.className = "ddesc"; ds.textContent = options[idx].desc;
+      ds.className = "ddesc"; ds.textContent = o.desc;
       b.appendChild(nm); b.appendChild(ds);
       b.disabled = false;
     });
     story.textContent = "Floor " + depth + ". " + pick(arrive) + " Choose your way down.";
     busy = false;
     hideFound();
+    hideSacrifice();
     if (Math.random() < 0.4) {
       var avail = FIND_TABLE.filter(function (k) { return items[k] < ITEMS[k].cap; });
       if (avail.length) showFound(pick(avail));
@@ -721,6 +773,7 @@
     alive = false;
     doorBtns.forEach(function (b) { b.disabled = true; });
     hideFound();
+    hideSacrifice();
     renderInv();
     story.textContent = (prefix ? prefix + " " : "") + pick(deathMsg) + "  You reached depth " + depth + ".";
     startBtn.hidden = false;
@@ -741,48 +794,130 @@
     triggerStatic(300);
   });
 
+  /* ---- Sacrifice picker (The Ebony Entrance) ---- */
+  function hideSacrifice() { sacEl.hidden = true; sacBtns.textContent = ""; }
+  function showSacrifice(o) {
+    sacBtns.textContent = "";
+    Object.keys(ITEMS).forEach(function (k) {
+      if (items[k] < 1) return;
+      var b = document.createElement("button");
+      b.textContent = ITEMS[k].name + " (" + items[k] + ")";
+      b.addEventListener("click", function () {
+        hideSacrifice();
+        resolveDoor(o, k);
+      });
+      sacBtns.appendChild(b);
+    });
+    var cancel = document.createElement("button");
+    cancel.textContent = "Never mind";
+    cancel.addEventListener("click", function () {
+      hideSacrifice();
+      busy = false;
+      doorBtns.forEach(function (x) { x.disabled = false; });
+      story.textContent = "You step back from the black door. It waits.";
+      renderInv();
+    });
+    sacBtns.appendChild(cancel);
+    sacEl.hidden = false;
+  }
+
+  function resolveDoor(o, sacKey) {
+    var out = o.gamble ? (Math.random() < 0.5 ? o.gamble.win : o.gamble.lose) : o;
+    var before = sanity;
+    var extra = "";
+    sanity = Math.max(Math.min(100, sanity + out.s), 0);
+    depth = Math.max(1, depth + out.d);
+    run.doors++;
+    run.killedBy = o.name;
+    if (sanity < before) run.lost += before - sanity; else run.gained += sanity - before;
+    if (o.gamble) { if (out === o.gamble.win) run.gamblesWon++; else run.gamblesLost++; }
+    if (out.d < 0) run.ascended += -out.d;
+
+    if (o.sac && sacKey) {
+      items[sacKey]--;
+      run.sacrificed++;
+      extra += " (Sacrificed: " + ITEMS[sacKey].name + ".)";
+    }
+    if (o.heavenly) {
+      items.cross = 0;
+      run.sacrificed++;
+      var room = Object.keys(ITEMS).filter(function (k) { return items[k] < ITEMS[k].cap; });
+      if (room.length) {
+        var g = pick(room);
+        items[g]++;
+        run.found++; run.taken++;
+        extra += " (Crucifix sacrificed. You are given a " + ITEMS[g].name + ".)";
+      }
+    }
+    if (o.wipe) {
+      var lostItems = itemCount();
+      run.sacrificed += lostItems;
+      items = { meds: 0, light: 0, cross: 0 };
+      if (lostItems) extra += " (All items lost.)";
+    }
+    if (o.gift) {
+      if (items[o.gift] < ITEMS[o.gift].cap) {
+        items[o.gift]++;
+        run.found++; run.taken++;
+        extra += " (You gained a " + ITEMS[o.gift].name + ".)";
+      } else {
+        extra += " (You already carry one.)";
+      }
+    }
+
+    story.textContent = out.msg + extra;
+    if (out.s <= -15 || o.rare) triggerStatic(o.rare ? 500 : 350);
+    if (depth > best) {
+      best = depth;
+      try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
+    }
+    updateHud();
+    if (sanity <= 0) {
+      if (items.cross > 0) {
+        items.cross = 0;
+        if (Math.random() < 0.5) {
+          sanity = 25;
+          run.crossResult = "revived";
+          story.textContent = "Your mind shatters, but the crucifix burns white-hot in your hand and drags you back. (Crucifix used up. Sanity restored to 25.)";
+          triggerStatic(700);
+          updateHud();
+        } else {
+          run.crossResult = "failed";
+          end("The crucifix cracks in your hand. Nothing answers.");
+          return;
+        }
+      } else { end(); return; }
+    }
+    renderInv();
+    doorBtns.forEach(function (x) { x.disabled = true; });
+    setTimeout(function () { if (alive) newFloor(); }, 2400);
+  }
+
   doorBtns.forEach(function (b) {
     b.addEventListener("click", function () {
-      if (!alive) return;
+      if (!alive || busy) return;
       hideFound();
-      busy = true;
       var o = options[parseInt(b.dataset.i, 10)];
-      var out = o.gamble ? (Math.random() < 0.5 ? o.gamble.win : o.gamble.lose) : o;
-      var before = sanity;
-      sanity = Math.min(100, sanity + out.s);
-      depth += out.d;
-      run.doors++;
-      run.killedBy = o.name;
-      if (sanity < before) run.lost += before - sanity; else run.gained += sanity - before;
-      if (o.gamble) { if (out === o.gamble.win) run.gamblesWon++; else run.gamblesLost++; }
-      story.textContent = out.msg;
-      if (out.s <= -15) triggerStatic(350);
-      if (depth > best) {
-        best = depth;
-        try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
+      // requirements may have changed since the floor was drawn (e.g. an item was used)
+      if (o.sac && itemCount() < 1) {
+        story.textContent = "You have nothing to offer. The black door stays shut.";
+        return;
       }
-      updateHud();
-      if (sanity <= 0) {
-        if (items.cross > 0) {
-          items.cross = 0;
-          if (Math.random() < 0.5) {
-            sanity = 25;
-            run.crossResult = "revived";
-            story.textContent = "Your mind shatters, but the crucifix burns white-hot in your hand and drags you back. (Crucifix used up. Sanity restored to 25.)";
-            triggerStatic(700);
-            updateHud();
-          } else {
-            run.crossResult = "failed";
-            end("The crucifix cracks in your hand. Nothing answers.");
-            return;
-          }
-        } else { end(); return; }
+      if (o.heavenly && items.cross < 1) {
+        story.textContent = "Without a crucifix to give, the light behind the door fades.";
+        return;
       }
-      renderInv();
-      doorBtns.forEach(function (x) { x.disabled = true; });
-      setTimeout(function () { if (alive) newFloor(); }, 2400);
+      busy = true;
+      if (o.sac) {
+        doorBtns.forEach(function (x) { x.disabled = true; });
+        story.textContent = "The Ebony Entrance will open for a price.";
+        showSacrifice(o);
+        return;
+      }
+      resolveDoor(o);
     });
   });
+
   /* ---- Run statistics, death sequence and game over screen ---- */
   var deathEl = document.getElementById("death");
   var goMain = document.getElementById("go-main");
@@ -794,7 +929,8 @@
       start: Date.now(), ms: 0, prevBest: best,
       doors: 0, lightFloors: 0, lost: 0, gained: 0,
       found: 0, taken: 0, medsUsed: 0, lightUsed: 0,
-      crossResult: "none", gamblesWon: 0, gamblesLost: 0, killedBy: ""
+      crossResult: "none", gamblesWon: 0, gamblesLost: 0, killedBy: "",
+      sacrificed: 0, ascended: 0
     };
   }
 
@@ -814,10 +950,12 @@
       ["Time survived", fmtTime(run.ms)],
       ["Doors opened", run.doors],
       ["Floors skipped with flashlight", run.lightFloors],
+      ["Floors climbed back up", run.ascended],
       ["Sanity lost", run.lost],
       ["Sanity restored", run.gained],
       ["Items found", run.found],
       ["Items taken", run.taken],
+      ["Items sacrificed or lost", run.sacrificed],
       ["Medications used", run.medsUsed],
       ["Flashlights used", run.lightUsed],
       ["Crucifix", crossText],
