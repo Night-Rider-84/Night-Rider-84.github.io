@@ -270,6 +270,48 @@
     #death.grab:not(.rip) { animation: none; }
     .half, .claw { transition-duration: .4s; }
   }
+  /* ---------- SACRIFICIUM ---------- */
+  .door.infernal { border-color: #ff2a1a; background: linear-gradient(#2a0302, #000); animation: hellpulse 1.4s ease-in-out infinite; }
+  .door.infernal .dname { color: #ff4a32; }
+  .door.infernal .ddesc { color: var(--ink); }
+  @keyframes hellpulse { 0%,100% { box-shadow: inset 0 0 18px rgba(255,30,10,.3); } 50% { box-shadow: inset 0 0 40px rgba(255,30,10,.7), 0 0 22px rgba(255,30,10,.5); } }
+  .void { color: var(--blood-bright); }
+  #lucifer { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 60%, rgba(120,8,0,.88), rgba(0,0,0,.96) 75%); opacity: 0; transition: opacity .5s; }
+  #lucifer[hidden], #marks[hidden] { display: none; }
+  #lucifer.show { opacity: 1; }
+  #lucifer svg { overflow: visible; width: min(92vw, 80vh); height: auto; transform: scale(.6) translateY(12%); transition: transform 1.4s cubic-bezier(.2,.8,.3,1); }
+  #lucifer.show svg { transform: scale(1) translateY(0); }
+  #lucifer .arm { transform-origin: 392px 270px; transform: rotate(-35deg); transition: transform .18s ease-in; }
+  #lucifer.swipe .arm { transform: rotate(75deg); }
+  #marks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; filter: drop-shadow(0 0 5px rgba(255,30,10,.8)); }
+  #marks g { clip-path: inset(0 0 100% 0); transition: clip-path .22s ease-in; }
+  #marks g.cut { clip-path: inset(0 0 0 0); }
+  body.slashed main, body.slashed header { animation: jolt .32s steps(2) 2; }
+
+  /* ---------- HINTS ---------- */
+  #hint-btn { position: fixed; top: .7rem; right: .7rem; z-index: 6; background: rgba(10,6,6,.85); color: var(--ink); border: 1px solid var(--blood); padding: .4rem .8rem; font: inherit; font-size: .75rem; letter-spacing: .25em; text-transform: uppercase; cursor: pointer; }
+  #hint-btn:hover:not(:disabled) { background: rgba(138,15,15,.45); }
+  #hint { position: fixed; inset: 0; z-index: 8; overflow: hidden; background: rgba(0,0,0,.6); --bw: min(420px, 82vw); transition: background .8s; }
+  #hint[hidden] { display: none; }
+  #hint.tear { background: transparent; }
+  .hint-half { position: absolute; inset: 0; transition: transform 1.2s cubic-bezier(.55, 0, .85, .35); }
+  .errbox { position: absolute; left: 50%; top: 50%; width: var(--bw); height: 210px; transform: translate(-50%, -50%); background: #120807; border: 2px solid var(--blood-bright); text-align: center; }
+  .errbox b { display: block; background: var(--blood); color: #f1e8d8; letter-spacing: .3em; padding: .4rem; }
+  .errbox p { padding: 1.1rem 1rem 0; }
+  .errbox small { display: block; color: var(--dim); margin-top: .7rem; letter-spacing: .15em; }
+  .hint-half.l .errbox { clip-path: polygon(0 0, 52% 0, 47% 18%, 54% 34%, 46% 52%, 53% 68%, 47% 84%, 51% 100%, 0 100%); }
+  .hint-half.r .errbox { clip-path: polygon(52% 0, 100% 0, 100% 100%, 51% 100%, 47% 84%, 53% 68%, 46% 52%, 54% 34%, 47% 18%); }
+  .hclaw { position: absolute; top: 50%; width: max(50vw, 340px); filter: drop-shadow(0 0 8px rgba(196,24,24,.85)); transition: transform .7s cubic-bezier(.2, .8, .3, 1); }
+  .hclaw svg { display: block; width: 100%; height: auto; }
+  .hint-half.l .hclaw { right: calc(50% + var(--bw) / 2 - 36px); transform: translate(-100vw, -50%); }
+  .hint-half.r .hclaw { left: calc(50% + var(--bw) / 2 - 36px); transform: translate(100vw, -50%); }
+  .hint-half.r .hclaw svg { transform: scaleX(-1); }
+  #hint.reach .hclaw { transform: translate(0, -50%); }
+  #hint.grab:not(.tear) .errbox { animation: hintshake .4s linear; }
+  #hint.tear .hint-half.l { transform: translateX(-100vw) rotate(-8deg); }
+  #hint.tear .hint-half.r { transform: translateX(100vw) rotate(8deg); }
+  @keyframes hintshake { 25% { margin-left: -7px; } 50% { margin-left: 6px; } 75% { margin-left: -4px; } }
+
   footer { text-align: center; color: #3a3430; font-size: .7rem; letter-spacing: .3em; padding-bottom: 2rem; position: relative; z-index: 2; }
 
   @media (max-width: 520px) {
@@ -283,11 +325,33 @@
   @media (prefers-reduced-motion: reduce) {
     h1, .eye, .pupil { animation: none; }
     body.glitch main, body.glitch header { animation: none; }
+    body.slashed main, body.slashed header, .door.infernal { animation: none; }
+    #lucifer svg, #lucifer .arm, #marks g { transition: none; }
+    #hint.grab:not(.tear) .errbox { animation: none; }
   }
 </style>
 </head>
 <body>
 <canvas id="static"></canvas>
+<button id="hint-btn" type="button">Hints</button>
+<div id="hint" hidden>
+  <div class="hint-half l" role="alert">
+    <div class="errbox">
+      <b>ERROR</b>
+      <p>HINT NOT FOUND.<br>There is no help for you down here.</p>
+      <small>CODE 0x000DEAD</small>
+    </div>
+    <div class="hclaw"></div>
+  </div>
+  <div class="hint-half r" aria-hidden="true">
+    <div class="errbox">
+      <b>ERROR</b>
+      <p>HINT NOT FOUND.<br>There is no help for you down here.</p>
+      <small>CODE 0x000DEAD</small>
+    </div>
+    <div class="hclaw"></div>
+  </div>
+</div>
 
 <header>
   <h1>DESCENT</h1>
@@ -340,6 +404,7 @@
         </li>
         <li>The doors are shuffled on every floor. Read them carefully. Some are gambles.</li>
         <li><strong>Rare doors</strong> also lurk down here. Some demand a <strong>sacrifice</strong> of your items, some will send you back <strong>up</strong>, and a few cost far more than they give. One is said to appear only to those carrying a crucifix, and almost never. Read every door before you open it.</li>
+        <li>There is a door called <strong>Sacrificium</strong>. You will almost never see it (a 1% chance on each floor). It takes you 10,000 floors down and takes nearly everything from you in return.</li>
         <li>Do not look away from the eye. <span class="redact">It knows when you do.</span></li>
       </ol>
       <p class="whisper" style="margin-top:1rem">Warning: this page flashes static and flickers. Close it if that bothers you.</p>
@@ -376,6 +441,40 @@
 </main>
 
 <footer>DESCENT &copy; ████ &mdash; ALL WHO ENTER ARE LOGGED</footer>
+
+<svg id="marks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
+
+<div id="lucifer" role="img" aria-label="Lucifer slashes your screen" hidden>
+  <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+    <!-- wings -->
+    <g fill="#1a0303" stroke="#7a0d08" stroke-width="4" stroke-linejoin="round">
+      <path d="M245 265 L150 120 L20 60 L55 170 L10 230 L80 265 L45 350 L130 340 L120 430 L245 370 Z"/>
+      <path d="M355 265 L450 120 L580 60 L545 170 L590 230 L520 265 L555 350 L470 340 L480 430 L355 370 Z"/>
+    </g>
+    <!-- body -->
+    <path fill="#0b0202" stroke="#8a0f0f" stroke-width="4" d="M208 260 Q300 215 392 260 L370 390 L420 590 L180 590 L230 390 Z"/>
+    <!-- horns and head -->
+    <path fill="#3a2a22" stroke="#cfc2a8" stroke-width="3" d="M262 135 C200 125 165 85 180 25 C192 70 230 92 280 108 Z"/>
+    <path fill="#3a2a22" stroke="#cfc2a8" stroke-width="3" d="M338 135 C400 125 435 85 420 25 C408 70 370 92 320 108 Z"/>
+    <path fill="#240404" stroke="#a3200f" stroke-width="4" d="M300 98 C352 100 365 140 355 185 L325 240 L300 262 L275 240 L245 185 C235 140 248 100 300 98 Z"/>
+    <g fill="#ffcf3a"><path d="M258 162 L292 176 L266 184 Z"/><path d="M342 162 L308 176 L334 184 Z"/></g>
+    <path fill="#000" stroke="#cfc2a8" stroke-width="2" d="M268 214 L280 208 L288 220 L300 209 L312 220 L320 208 L332 214 L315 232 L300 224 L285 232 Z"/>
+    <!-- resting arm -->
+    <path fill="none" stroke="#2a0505" stroke-width="30" stroke-linecap="round" d="M215 275 L160 370 L185 455"/>
+    <path fill="#cfc2a8" d="M170 455 L158 505 L181 463 L184 512 L193 463 L210 500 L200 450 Z"/>
+    <!-- slashing arm -->
+    <g class="arm">
+      <path fill="none" stroke="#3a0806" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" d="M392 270 L470 220 L500 130"/>
+      <circle cx="502" cy="125" r="26" fill="#3a0806"/>
+      <g fill="#e8dcc0" stroke="#6b1010" stroke-width="2">
+        <path d="M478 118 Q450 70 462 30 Q470 75 495 105 Z"/>
+        <path d="M494 104 Q485 50 508 10 Q500 62 514 102 Z"/>
+        <path d="M513 105 Q522 55 552 30 Q530 72 529 115 Z"/>
+        <path d="M526 120 Q552 85 585 75 Q552 102 535 137 Z"/>
+      </g>
+    </g>
+  </svg>
+</div>
 
 <div id="death" hidden>
   <div id="gameover">
@@ -642,6 +741,14 @@
       msg: "The floor opens like a throat. You fall for a hundred floors, and the dark takes all you carried." }
   ];
 
+  // Not in the weighted pool: it gets its own exact roll on every floor.
+  var SACRIFICIUM_CHANCE = 0.01; // 0.01 = 1%
+  var SACRIFICIUM = {
+    name: "Sacrificium", infernal: true, rare: true, wipe: true, d: 10000, s: -99,
+    desc: "Descend 10,000 floors. Lose 99 sanity and ALL of your items, for good. Your highest score is erased and this run no longer counts.",
+    msg: "You give it everything. Ten thousand floors pass, and none of them will ever be counted."
+  };
+
   var deathMsg = [
     "You stop being able to remember the way up. Then you stop being able to remember up.",
     "The eye opens wider. You are no longer looking at it. It is looking at you from the inside.",
@@ -664,6 +771,9 @@
       }
       chosen.push(avail.splice(idx, 1)[0]);
     }
+    if (!run.damned && Math.random() < SACRIFICIUM_CHANCE) {
+      chosen[Math.floor(Math.random() * chosen.length)] = SACRIFICIUM;
+    }
     return chosen;
   }
 
@@ -681,7 +791,10 @@
       var d = document.createElement("div");
       d.className = "sdesc"; d.textContent = it.desc;
       slot.appendChild(title); slot.appendChild(d);
-      if (k === "cross") {
+      if (run && run.damned) {
+        d.textContent = "Taken. Nothing will come to you again.";
+        slot.style.opacity = ".4";
+      } else if (k === "cross") {
         var p = document.createElement("div");
         p.className = "passive"; p.textContent = items.cross ? "Protecting you" : "Passive";
         slot.appendChild(p);
@@ -718,10 +831,7 @@
     run.lightUsed++;
     run.lightFloors++;
     depth++;
-    if (depth > best) {
-      best = depth;
-      try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
-    }
+    recordBest();
     updateHud();
     triggerStatic(200);
     newFloor();
@@ -732,7 +842,7 @@
   function showFound(k) {
     foundKey = k;
     run.found++;
-    foundTxt.textContent = "You find a " + ITEMS[k].name + ". Good for you!Qq2" + ITEMS[k].desc;
+    foundTxt.textContent = "You find a " + ITEMS[k].name + ". Good for you! " + ITEMS[k].desc;
     foundEl.hidden = false;
   }
   takeBtn.addEventListener("click", function () {
@@ -741,8 +851,15 @@
   });
   leaveBtn.addEventListener("click", hideFound);
 
+  function recordBest() {
+    if (run.damned || depth <= best) return; // a damned run never counts
+    best = depth;
+    try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
+  }
+
   function updateHud() {
-    depthEl.textContent = depth;
+    depthEl.textContent = run && run.damned ? "VOID" : depth;
+    depthEl.className = run && run.damned ? "void" : "";
     bestEl.textContent = best;
     sanBar.style.width = Math.max(sanity, 0) + "%";
   }
@@ -751,7 +868,7 @@
     doorBtns.forEach(function (b, idx) {
       var o = options[idx];
       b.textContent = "";
-      b.className = "door" + (o.rare ? " rare" : "") + (o.holy ? " holy" : "");
+      b.className = "door" + (o.rare ? " rare" : "") + (o.holy ? " holy" : "") + (o.infernal ? " infernal" : "");
       var nm = document.createElement("span");
       nm.className = "dname"; nm.textContent = o.name;
       var ds = document.createElement("span");
@@ -763,7 +880,7 @@
     busy = false;
     hideFound();
     hideSacrifice();
-    if (Math.random() < 0.4) {
+    if (!run.damned && Math.random() < 0.4) {
       var avail = FIND_TABLE.filter(function (k) { return items[k] < ITEMS[k].cap; });
       if (avail.length) showFound(pick(avail));
     }
@@ -775,7 +892,7 @@
     hideFound();
     hideSacrifice();
     renderInv();
-    story.textContent = (prefix ? prefix + " " : "") + pick(deathMsg) + "  You reached depth " + depth + ".";
+    story.textContent = (prefix ? prefix + " " : "") + pick(deathMsg) + (run.damned ? "  Your depth does not count." : "  You reached depth " + depth + ".");
     startBtn.hidden = false;
     startBtn.textContent = "Descend again";
     triggerStatic(900);
@@ -787,6 +904,7 @@
     depth = 1; sanity = 100; alive = true; busy = false;
     items = { meds: 0, light: 0, cross: 0 };
     run = newRun();
+    clearMarks();
     startBtn.hidden = true;
     doorsWrap.hidden = false;
     updateHud();
@@ -855,7 +973,9 @@
       items = { meds: 0, light: 0, cross: 0 };
       if (lostItems) extra += " (All items lost.)";
     }
-    if (o.gift) {
+    if (o.gift && run.damned) {
+      extra += " (The crucifix turns to ash before it reaches you.)";
+    } else if (o.gift) {
       if (items[o.gift] < ITEMS[o.gift].cap) {
         items[o.gift]++;
         run.found++; run.taken++;
@@ -867,10 +987,7 @@
 
     story.textContent = out.msg + extra;
     if (out.s <= -15 || o.rare) triggerStatic(o.rare ? 500 : 350);
-    if (depth > best) {
-      best = depth;
-      try { localStorage.setItem("descent_best", String(best)); } catch (e) {}
-    }
+    recordBest();
     updateHud();
     if (sanity <= 0) {
       if (items.cross > 0) {
@@ -908,6 +1025,10 @@
         return;
       }
       busy = true;
+      if (o.infernal) {
+        summonLucifer(o);
+        return;
+      }
       if (o.sac) {
         doorBtns.forEach(function (x) { x.disabled = true; });
         story.textContent = "The Ebony Entrance will open for a price.";
@@ -917,6 +1038,76 @@
       resolveDoor(o);
     });
   });
+
+  /* ---- Sacrificium: Lucifer and the claw marks ---- */
+  var luciferEl = document.getElementById("lucifer");
+  var marksEl = document.getElementById("marks");
+
+  // one swipe = four tapered, slightly ragged gashes from (x1,y1) to (x2,y2)
+  function swipe(x1, y1, x2, y2) {
+    var NS = "http://www.w3.org/2000/svg";
+    var g = document.createElementNS(NS, "g");
+    var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
+    var nx = -dy / len, ny = dx / len;
+    for (var c = 0; c < 4; c++) {
+      var off = (c - 1.5) * 5, width = 0.3 + Math.random() * 0.4;
+      var left = [], right = [];
+      for (var i = 0; i <= 10; i++) {
+        var t = i / 10, half = Math.sin(Math.PI * t) * width, jag = (Math.random() - 0.5) * 1.1;
+        var x = x1 + dx * t + nx * (off + jag), y = y1 + dy * t + ny * (off + jag);
+        left.push((x + nx * half).toFixed(2) + "," + (y + ny * half).toFixed(2));
+        right.unshift((x - nx * half).toFixed(2) + "," + (y - ny * half).toFixed(2));
+      }
+      var path = document.createElementNS(NS, "polygon");
+      path.setAttribute("points", left.concat(right).join(" "));
+      path.setAttribute("fill", "#160000");
+      path.setAttribute("stroke", "#c41818");
+      path.setAttribute("stroke-width", "1.2");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+      g.appendChild(path);
+    }
+    marksEl.appendChild(g);
+    g.getBoundingClientRect(); // so the reveal animates
+    g.classList.add("cut");
+    triggerStatic(250);
+    document.body.classList.add("slashed");
+    setTimeout(function () { document.body.classList.remove("slashed"); }, 650);
+  }
+
+  function clearMarks() {
+    marksEl.textContent = "";
+    marksEl.setAttribute("hidden", "");
+  }
+
+  function summonLucifer(o) {
+    doorBtns.forEach(function (x) { x.disabled = true; });
+    // the price is taken the moment the door opens
+    run.damned = true;
+    best = 0;
+    try { localStorage.removeItem("descent_best"); } catch (e) {}
+    updateHud();
+    story.textContent = "Something on the other side has been waiting for you.";
+    document.activeElement.blur();
+
+    luciferEl.className = "";
+    luciferEl.hidden = false;
+    luciferEl.getBoundingClientRect();
+    luciferEl.classList.add("show");
+    marksEl.removeAttribute("hidden");
+
+    function strike(at, x1, y1, x2, y2) {
+      setTimeout(function () { luciferEl.classList.add("swipe"); swipe(x1, y1, x2, y2); }, at);
+      setTimeout(function () { luciferEl.classList.remove("swipe"); }, at + 400);
+    }
+    strike(1600, 82, 4, 22, 68);
+    strike(2400, 14, 14, 76, 82);
+    strike(3200, 96, 40, 58, 98);
+    setTimeout(function () { luciferEl.classList.remove("show"); }, 3900);
+    setTimeout(function () {
+      luciferEl.hidden = true;
+      resolveDoor(o); // marks stay until death
+    }, 4400);
+  }
 
   /* ---- Run statistics, death sequence and game over screen ---- */
   var deathEl = document.getElementById("death");
@@ -930,7 +1121,7 @@
       doors: 0, lightFloors: 0, lost: 0, gained: 0,
       found: 0, taken: 0, medsUsed: 0, lightUsed: 0,
       crossResult: "none", gamblesWon: 0, gamblesLost: 0, killedBy: "",
-      sacrificed: 0, ascended: 0
+      sacrificed: 0, ascended: 0, damned: false
     };
   }
 
@@ -941,11 +1132,13 @@
   }
 
   function buildStats() {
-    document.getElementById("go-sub").textContent = "The dark has taken you at depth " + depth + ".";
-    document.getElementById("go-record").hidden = !(depth > run.prevBest);
+    document.getElementById("go-sub").textContent = run.damned
+      ? "The dark has taken you. This descent does not count."
+      : "The dark has taken you at depth " + depth + ".";
+    document.getElementById("go-record").hidden = run.damned || !(depth > run.prevBest);
     var crossText = { none: "Never used", revived: "Revived you once", failed: "Failed to save you" }[run.crossResult];
     var rows = [
-      ["Depth reached", depth],
+      ["Depth reached", run.damned ? "Invalidated" : depth],
       ["Deepest ever", best],
       ["Time survived", fmtTime(run.ms)],
       ["Doors opened", run.doors],
@@ -985,7 +1178,7 @@
     deathEl.hidden = false;
     later(function () { deathEl.classList.add("reach"); }, 800);          // claws reach in from the sides
     later(function () { deathEl.classList.add("grab"); triggerStatic(600); }, 2100); // they grab the screen
-    later(function () { deathEl.classList.add("rip"); }, 2800);            // and tear it open
+    later(function () { deathEl.classList.add("rip"); clearMarks(); }, 2800);            // and tear it open
     later(function () { document.getElementById("go-again").focus(); }, 4200);
   }
 
@@ -1004,6 +1197,112 @@
 
   updateHud();
   renderInv();
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Hints: an error that gets torn away ---------- */
+  var btn = document.getElementById("hint-btn");
+  var hint = document.getElementById("hint");
+  var clawArt = document.querySelector("#death .claw svg"); // same claws as the death scene
+  hint.querySelectorAll(".hclaw").forEach(function (c) { c.appendChild(clawArt.cloneNode(true)); });
+
+  btn.addEventListener("click", function () {
+    if (!hint.hidden) return;
+    btn.disabled = true;
+    btn.blur();
+    hint.className = "";
+    hint.hidden = false;
+    setTimeout(function () { hint.classList.add("reach"); }, 1500); // time to read it
+    setTimeout(function () { hint.classList.add("grab"); }, 2200);
+    setTimeout(function () { hint.classList.add("tear"); }, 2700);
+    setTimeout(function () { hint.hidden = true; hint.className = ""; btn.disabled = false; }, 4000);
+  });
+
+  /* ---------- Music: generated in the browser, no audio file needed ---------- */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  var audio = null;
+
+  function startMusic() {
+    var master = audio.createGain();
+    master.gain.setValueAtTime(0, audio.currentTime);
+    master.gain.linearRampToValueAtTime(0.5, audio.currentTime + 4);
+    master.connect(audio.destination);
+
+    function osc(type, freq, vol, out) {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(out); o.start();
+      return { o: o, g: g };
+    }
+    function lfo(rate, depth, param) { osc("sine", rate, depth, param); }
+
+    // low drone: slightly out-of-tune pairs that beat against each other
+    var filter = audio.createBiquadFilter();
+    filter.type = "lowpass"; filter.frequency.value = 380; filter.Q.value = 6;
+    filter.connect(master);
+    lfo(0.05, 200, filter.frequency);
+    osc("sawtooth", 55, 0.14, filter);
+    osc("sawtooth", 55.7, 0.14, filter);
+    osc("triangle", 110.4, 0.12, filter);
+    var tritone = osc("sine", 155.6, 0.05, master);
+    lfo(0.09, 0.05, tritone.g.gain);
+
+    // thin, wavering whine
+    var whine = osc("sine", 1244, 0.008, master);
+    lfo(0.13, 14, whine.o.frequency);
+    lfo(0.07, 0.008, whine.g.gain);
+
+    // echo for the music box
+    var echo = audio.createDelay(1), fb = audio.createGain();
+    echo.delayTime.value = 0.47; fb.gain.value = 0.45;
+    echo.connect(fb); fb.connect(echo); echo.connect(master);
+
+    function tone(freq, when, len, vol, type, slideTo) {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, when);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, when + len);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+      o.connect(g); g.connect(master);
+      if (type === "sine") g.connect(echo);
+      o.start(when); o.stop(when + len + 0.05);
+    }
+
+    // broken music box: a slow, sour melody that keeps losing its place
+    var notes = [440, 523.25, 493.88, 415.3, 440, 659.25, 622.25, 415.3], n = 0;
+    var nextNote = audio.currentTime + 2, nextBeat = audio.currentTime + 1;
+    setInterval(function () {
+      var ahead = audio.currentTime + 1.5;
+      if (nextNote < audio.currentTime) nextNote = audio.currentTime;
+      if (nextBeat < audio.currentTime) nextBeat = audio.currentTime;
+      while (nextNote < ahead) {
+        var detune = 1 + (Math.random() - 0.5) * 0.025;
+        tone(notes[n % notes.length] * detune, nextNote, 1.8, 0.09, "sine");
+        n++;
+        nextNote += Math.random() < 0.2 ? 2.4 : 0.9;
+      }
+      while (nextBeat < ahead) { // heartbeat
+        tone(90, nextBeat, 0.22, 0.3, "triangle", 45);
+        tone(80, nextBeat + 0.28, 0.2, 0.2, "triangle", 40);
+        nextBeat += 1.7;
+      }
+    }, 250);
+  }
+
+  // Browsers only allow sound after the visitor interacts with the page.
+  function wake() {
+    if (!audio) { audio = new AC(); startMusic(); }
+    if (audio.state !== "running") audio.resume();
+  }
+  ["pointerdown", "pointerup", "keydown", "touchend", "click"].forEach(function (ev) {
+    window.addEventListener(ev, wake, true);
+  });
+  wake(); // plays right away where the browser allows it
 })();
 </script>
 </body>
